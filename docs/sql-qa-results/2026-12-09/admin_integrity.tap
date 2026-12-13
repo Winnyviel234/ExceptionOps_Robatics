@@ -1,0 +1,7 @@
+1..6
+ok 1 - transaction-local fixture is an active administrator
+ok 2 - the last active admin cannot be demoted
+ok 3 - the last active admin cannot be deleted
+ok 4 - all eight identity foreign keys target profiles
+ok 5 - all eight identity foreign keys preserve history with ON DELETE SET NULL
+ok 6 - current identity references agree with their historical snapshots

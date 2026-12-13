@@ -1,0 +1,11 @@
+1..10
+ok 1 - raw sensor measurements table exists
+ok 2 - obstacle candidates table exists
+ok 3 - RLS is enabled on both sensor tables
+ok 4 - anonymous role cannot read sensor data
+ok 5 - authenticated browser role cannot insert sensor data
+ok 6 - service_role can persist sensor data through the trusted backend
+ok 7 - sensor event key is unique for idempotent ingestion
+ok 8 - obstacle candidate retains its source measurement
+ok 9 - time/status indexes exist for both tables
+ok 10 - candidate distance cannot exceed its configured threshold

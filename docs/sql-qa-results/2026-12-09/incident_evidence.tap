@@ -1,0 +1,8 @@
+1..7
+ok 1 - incident evidence_path column exists
+ok 2 - evidence bucket is private, size-limited, and JPEG-only
+ok 3 - Storage object RLS remains enabled
+ok 4 - evidence insert policy exists
+ok 5 - uploads are scoped to the active user folder
+ok 6 - read policy is restricted to active authenticated profiles
+ok 7 - inactive profiles cannot read evidence objects

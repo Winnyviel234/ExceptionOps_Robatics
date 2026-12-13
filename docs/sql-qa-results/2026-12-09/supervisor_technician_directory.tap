@@ -1,0 +1,9 @@
+1..8
+ok 1 - assignable-technicians RPC exists
+ok 2 - authenticated role can call the directory RPC
+ok 3 - anonymous role cannot call the directory RPC
+ok 4 - directory RPC can read profiles through its restricted definer context
+ok 5 - directory RPC pins an empty search_path
+ok 6 - only admins and supervisors are accepted by the directory RPC
+ok 7 - directory results are limited to active technicians
+ok 8 - profiles RLS remains enabled

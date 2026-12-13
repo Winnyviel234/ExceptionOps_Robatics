@@ -1,0 +1,59 @@
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5af0ff"/><stop offset="1" stop-color="#8b5cff"/></linearGradient>
+ <symbol id="hex" viewBox="0 0 100 112"><polygon points="50,4 92,28 92,84 50,108 8,84 8,28" fill="rgba(4,16,40,.7)" stroke="url(#hg)" stroke-width="5" stroke-linejoin="round"/><path d="M36 34h30v9H46v8h17v9H46v8h20v9H36z" fill="url(#hg)"/></symbol>
+ <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
+ <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></symbol>
+ <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5v-3a4 4 0 0 1 8 0v3"/></symbol>
+ <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+ <symbol id="i-off" viewBox="0 0 24 24"><path d="M3 3l18 18M6.500 6.600A16.600 16.600 0 0 0 2 12s3.600 7 10 7a9.600 9.600 0 0 0 4-.9M10 5.100A9.700 9.700 0 0 1 12 5c6.400 0 10 7 10 7a17 17 0 0 1-3.200 4M9.900 9.900a3 3 0 0 0 4.200 4.200"/></symbol>
+ <symbol id="i-fp" viewBox="0 0 24 24"><path d="M12 11v3a6 6 0 0 1-1 3M8 14v-3a4 4 0 0 1 8 0v1M5 12a7 7 0 0 1 14 0v2a10 10 0 0 1-1.500 5M8.500 20a10 10 0 0 0 1.500-5M12 3a9 9 0 0 1 9 9"/></symbol>
+ <symbol id="i-ok" viewBox="0 0 16 16"><path d="M3 8.500l3.200 3L13 4.500"/></symbol>
+</defs></svg>
+
+<main class="stage"><canvas #fx id="fx" aria-hidden="true"></canvas>
+ <div class="brand"><svg viewBox="0 0 100 112" aria-hidden="true"><use href="#hex"/></svg><div class="wm"><b>ExceptionOps</b><i>ROBOTICS</i></div></div>
+ <div class="cmd"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 19h8l4-12 6 24 4-12h10"/></svg><div><strong>Robotics Command Center</strong><small>Monitor<em>•</em>Prevent<em>•</em>Protect</small></div></div>
+
+ <div class="wrap"><div class="hudc" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="chip c1" aria-hidden="true"><i class="dot"></i>latencia 12 ms</div><div class="chip c2" aria-hidden="true">canal cifrado activo</div><section class="card"><div class="sheen"></div>
+  <div class="hud"><span><i class="dot"></i>sistema en línea</span><span>cifrado AES-256</span></div>
+  <div class="emblem"><i class="ring"></i><i class="ring r2"></i><svg viewBox="0 0 100 112" aria-hidden="true"><use href="#hex"/></svg></div>
+  <h1 id="t">{{ passwordRecovery ? 'Restablecer contraseña' : titleText }}</h1>
+  <p class="sub" id="s">{{ passwordRecovery ? 'Elige una nueva contraseña para tu cuenta' : authMode === 'login' ? 'Inicia sesión para acceder a tu centro de control' : 'Únete al centro de control en menos de un minuto' }}</p>
+  <div class="tabs" id="tabs" [hidden]="passwordRecovery" [class.reg]="authMode === 'register'" role="tablist"><i class="pill"></i>
+   <button type="button" role="tab" id="tl" [attr.aria-selected]="authMode === 'login'" (click)="setMode('login')">Iniciar sesión</button><button type="button" role="tab" id="tr" [attr.aria-selected]="authMode === 'register'" (click)="setMode('register')">Registrarse</button></div>
+
+  <form id="f" novalidate autocomplete="off" [hidden]="passwordRecovery || authMode !== 'login'" (ngSubmit)="login(loginEmail.value, loginPassword.value, rememberInput.checked)">
+   <div class="f" [class.bad]="fieldErrors['email']"><svg class="ic"><use href="#i-user"/></svg><input #loginEmail id="lu" type="email" placeholder="Correo electrónico" autocomplete="off" aria-label="Correo electrónico" [value]="prefillEmail" (input)="clearField('email')"><div class="m">{{ fieldErrors['email'] }}</div></div>
+   <div class="f" [class.bad]="fieldErrors['password']"><svg class="ic"><use href="#i-lock"/></svg><input #loginPassword id="lp" [type]="showLoginPassword ? 'text' : 'password'" placeholder="Contraseña" autocomplete="current-password" aria-label="Contraseña" (input)="clearField('password')">
+    <button type="button" class="eye" aria-label="Mostrar u ocultar contraseña" [class.on]="showLoginPassword" (click)="showLoginPassword = !showLoginPassword"><svg class="sh"><use href="#i-eye"/></svg><svg class="off"><use href="#i-off"/></svg></button><div class="m">{{ fieldErrors['password'] }}</div></div>
+   <div class="row"><label class="chk"><input #rememberInput type="checkbox" id="rem"><span class="box"><svg viewBox="0 0 16 16"><use href="#i-ok"/></svg></span>Recordarme</label><button type="button" class="lnk" id="forgot" [disabled]="busy" (click)="forgotPassword(loginEmail.value)">¿Olvidaste tu contraseña?</button></div>
+   <button class="btn" id="lb" type="submit" [disabled]="busy || !data.configured" [class.load]="busy"><span class="spin"></span><span>{{ busy ? 'Verificando…' : 'Iniciar Sesión' }}</span></button>
+  </form>
+
+  <form id="r" novalidate [hidden]="passwordRecovery || authMode !== 'register'" (ngSubmit)="register(registerName.value, registerEmail.value, registerPassword.value, confirmPassword.value, termsInput.checked)">
+   <div class="f" [class.bad]="fieldErrors['name']"><svg class="ic"><use href="#i-user"/></svg><input #registerName id="rn" type="text" placeholder="Nombre completo" autocomplete="name" aria-label="Nombre completo" (input)="clearField('name')"><div class="m">{{ fieldErrors['name'] }}</div></div>
+   <div class="f" [class.bad]="fieldErrors['email']"><svg class="ic"><use href="#i-mail"/></svg><input #registerEmail id="re" type="email" placeholder="Correo electrónico" autocomplete="email" aria-label="Correo electrónico" (input)="clearField('email')"><div class="m">{{ fieldErrors['email'] }}</div></div>
+   <div class="f" [class.bad]="fieldErrors['password']"><svg class="ic"><use href="#i-lock"/></svg><input #registerPassword id="rp" [type]="showRegisterPassword ? 'text' : 'password'" placeholder="Contraseña (mínimo 8 caracteres)" autocomplete="new-password" aria-label="Contraseña" (input)="updatePasswordStrength(registerPassword.value); clearField('password')">
+    <button type="button" class="eye" aria-label="Mostrar u ocultar contraseña" [class.on]="showRegisterPassword" (click)="showRegisterPassword = !showRegisterPassword"><svg class="sh"><use href="#i-eye"/></svg><svg class="off"><use href="#i-off"/></svg></button><div class="m">{{ fieldErrors['password'] }}</div>
+    <div class="sm" id="sm" [attr.data-s]="passwordStrength"><span [class.on]="passwordStrength >= 1"></span><span [class.on]="passwordStrength >= 2"></span><span [class.on]="passwordStrength >= 3"></span><span [class.on]="passwordStrength >= 4"></span><em id="sl">{{ passwordStrengthLabel }}</em></div></div>
+   <div class="f" [class.bad]="fieldErrors['confirmation']"><svg class="ic"><use href="#i-lock"/></svg><input #confirmPassword id="rc" [type]="showConfirmPassword ? 'text' : 'password'" placeholder="Confirmar contraseña" autocomplete="new-password" aria-label="Confirmar contraseña" (input)="clearField('confirmation')">
+    <button type="button" class="eye" aria-label="Mostrar u ocultar contraseña" [class.on]="showConfirmPassword" (click)="showConfirmPassword = !showConfirmPassword"><svg class="sh"><use href="#i-eye"/></svg><svg class="off"><use href="#i-off"/></svg></button><div class="m">{{ fieldErrors['confirmation'] }}</div></div>
+   <div class="f" style="margin-bottom:12px" [class.bad]="fieldErrors['terms']"><label class="chk" style="font-size:13px"><input #termsInput type="checkbox" id="rt" (change)="clearField('terms')"><span class="box"><svg viewBox="0 0 16 16"><use href="#i-ok"/></svg></span>Acepto los términos y la política de privacidad</label><div class="m">{{ fieldErrors['terms'] }}</div></div>
+   <button type="button" class="bio bioreg" [class.ok]="wantPasskeyRegistration" (click)="togglePasskeyRegistration()" [disabled]="busy"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-fp"/></svg><span>{{ wantPasskeyRegistration ? 'Biometría lista para registrar ✓' : 'Registrar acceso biométrico' }}</span><span class="beta">Beta</span></button>
+   <p class="hint">{{ wantPasskeyRegistration ? 'Al crear la cuenta, se abrirá la verificación biométrica del dispositivo.' : 'Opcional: registra una passkey para acceder con huella, rostro o PIN.' }}</p>
+   <button class="btn" id="rb" type="submit" [disabled]="busy || !data.configured" [class.load]="busy"><span class="spin"></span><span>{{ busy ? 'Verificando…' : 'Crear cuenta' }}</span></button>
+  </form>
+
+  <form class="recovery-form" novalidate [hidden]="!passwordRecovery" (ngSubmit)="updatePassword(newPassword.value)">
+   <div class="f" [class.bad]="fieldErrors['newPassword']"><svg class="ic"><use href="#i-lock"/></svg><input #newPassword type="password" placeholder="Nueva contraseña (mínimo 8 caracteres)" autocomplete="new-password" aria-label="Nueva contraseña" (input)="clearField('newPassword')"><div class="m">{{ fieldErrors['newPassword'] }}</div></div>
+   <button class="btn" type="submit" [disabled]="busy" [class.load]="busy"><span class="spin"></span><span>{{ busy ? 'Verificando…' : 'Actualizar contraseña' }}</span></button>
+  </form>
+
+  <div class="status" id="st" role="status" aria-live="polite" style="margin-top:10px" [class.err]="messageType === 'err'" [class.ok]="messageType === 'ok'">{{ message }}</div>
+  <div id="alt" [hidden]="passwordRecovery || authMode !== 'login'"><div class="or">o</div>
+   <button class="bio" id="bio" type="button" [disabled]="busy || !data.configured" (click)="loginWithPasskey()"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-fp"/></svg>Acceso Biométrico <span class="beta">Beta</span></button></div>
+  <div class="tele" aria-hidden="true"><span>cpu <b id="tc">{{ cpu }}</b></span><span>red <b id="tn">{{ network }}</b></span><span>nodos <b id="tk">{{ nodes }}</b></span><span class="eq"><s></s><s></s><s></s><s></s><s></s><s></s></span></div>
+  <div class="foot"><b>///</b>Tecnología Avanzada. Seguridad Total.</div>
+  <div class="auth" id="au" [hidden]="!busy" aria-live="polite"><div class="ld"><i></i><i></i><svg viewBox="0 0 16 16"><use href="#i-ok"/></svg></div><p id="at">Verificando identidad…</p><div class="bar"><b id="ab" [style.width.%]="busy ? 60 : 0"></b></div></div>
+ </section></div>
+</main>

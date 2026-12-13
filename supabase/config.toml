@@ -1,0 +1,47 @@
+project_id = "exceptionops-local"
+
+[api]
+port = 55431
+
+[db]
+port = 55432
+shadow_port = 55430
+
+[studio]
+port = 55433
+
+[local_smtp]
+port = 55434
+smtp_port = 55435
+pop3_port = 55436
+
+[analytics]
+port = 55437
+vector_port = 55438
+
+[edge_runtime]
+inspector_port = 55439
+
+# Sensor ingestion autentica dentro de la función, no con JWT de Supabase.
+# Mantener manage-user tras la validación JWT del gateway y del admin activo.
+[functions.ingest-sensor-data]
+verify_jwt = false
+
+[functions.manage-user]
+verify_jwt = true
+
+# El endpoint claim de vinculación acepta llamadas anónimas; SQL limita intentos.
+# La creación valida JWT de Supabase dentro de la función.
+[functions.mobile-scanner-pairing]
+verify_jwt = false
+
+[auth.email.template.confirmation]
+subject = "Registro recibido — acceso pendiente de aprobación | ExceptionOps Robotics"
+content_path = "./supabase/templates/confirm-signup.html"
+
+[auth.email.template.recovery]
+subject = "Restablece tu contraseña | ExceptionOps Robotics"
+content_path = "./supabase/templates/recovery.html"
+
+# Esta configuración local no cambia SMTP, Site URL ni plantillas del proyecto alojado.
+

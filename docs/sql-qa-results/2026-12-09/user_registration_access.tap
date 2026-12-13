@@ -1,0 +1,11 @@
+1..10
+ok 1 - profiles table exists
+ok 2 - profiles RLS is enabled
+ok 3 - new Auth users trigger profile creation
+ok 4 - user trigger function is SECURITY DEFINER with an empty search_path
+ok 5 - current role helper exists
+ok 6 - admin helper exists
+ok 7 - authenticated role can use the role helper
+ok 8 - anonymous role cannot use the admin helper
+ok 9 - users cannot update their own role or active status directly
+ok 10 - users retain the permitted full-name update

@@ -1,0 +1,11 @@
+1..10
+ok 1 - pairing table exists
+ok 2 - attempt rate-limit table exists
+ok 3 - RLS is enabled on both pairing tables
+ok 4 - browser roles cannot read pairing tokens or rate-limit state
+ok 5 - service role can persist pairing state
+ok 6 - pairing issue RPC exists
+ok 7 - pairing claim RPC exists
+ok 8 - pairing RPCs use SECURITY DEFINER with an empty search_path
+ok 9 - only trusted backend service role is granted pairing RPC access
+ok 10 - browser roles cannot call the pairing claim RPC directly

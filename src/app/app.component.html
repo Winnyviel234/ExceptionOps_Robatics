@@ -1,0 +1,1868 @@
+@if (authInitializing) {
+  <div class="session-check" role="status" aria-live="polite">
+    <span class="session-check-mark">E</span>
+    <span class="session-check-spinner" aria-hidden="true"></span>
+    <b>Restaurando sesión segura…</b>
+  </div>
+} @else if (!loggedIn) {
+  @if (showLogin) {
+    <eo-login [passwordRecovery]="passwordRecovery" [accessNotice]="loginNotice" [flowNotice]="loginFlowNotice" (authenticated)="onAuthenticated($event)"></eo-login>
+  } @else {
+    <app-home (accessRequested)="openLogin()"></app-home>
+  }
+} @else {
+  <div class="app-shell" [class.collapsed]="sidebarCollapsed">
+    <div class="boot" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lgBoot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14d8ff"/><stop offset="1" stop-color="#8b3dff"/></linearGradient></defs><path d="M32 3 57 17v30L32 61 7 47V17z" fill="none" stroke="url(#lgBoot)" stroke-width="5" stroke-linejoin="round"/><path d="M43 22H25v20h18M25 32h13" fill="none" stroke="#14d8ff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg><b>INITIALIZING COMMAND CENTER</b><div class="boot-bar"><i></i></div><small>LINKING FLEET · SYNCING TELEMETRY</small></div>
+    <nav class="dock" aria-label="Acciones rápidas"><button (click)="openPalette()" title="Buscar (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>@if (canManage) { <button (click)="openCreate('robot')" title="Añadir robot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M12 9v6M9 12h6"/></svg></button> }<button (click)="openCreate('incident')" title="Reportar incidente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 21 19.5H3z"/><path d="M12 9.5v5M12 17.2h.01"/></svg></button><button (click)="loadData()" title="Actualizar datos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button><button (click)="navigate('Analytics')" title="Analytics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16M7 16v-5M12 16V7M17 16v-3.5"/></svg></button></nav>
+    <div class="ambient" aria-hidden="true"><span></span><span></span><span></span></div>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lgB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14d8ff"/><stop offset="1" stop-color="#8b3dff"/></linearGradient></defs><path d="M32 3 57 17v30L32 61 7 47V17z" fill="none" stroke="url(#lgB)" stroke-width="5" stroke-linejoin="round"/><path d="M43 22H25v20h18M25 32h13" fill="none" stroke="#14d8ff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span>
+          <b>Exception<span>Ops</span></b>
+          <small>R O B O T I C S</small>
+        </span>
+      </div>
+
+      <div class="top-status">
+        <div class="status-chip">
+          <i class="dot green"></i>
+          <span>
+            <small>System status</small>
+            <b>{{ loading?'Syncing':(data.configured?'Connected':'Setup required') }}</b>
+          </span>
+        </div>
+
+        <div class="status-chip">
+          <i class="wifi-icon">⌁</i>
+          <span>
+            <small>Auth session</small>
+            <b>{{ loggedIn?'Authenticated':'Offline' }}</b>
+          </span>
+        </div>
+
+        <div class="status-chip">
+          <i class="robot-icon">▣</i>
+          <span>
+            <small>Robots online</small>
+            <b>{{ stats.online }} / {{ stats.robots }}</b>
+          </span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="cmdk" (click)="openPalette()" title="Buscar o ejecutar (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>Buscar o ejecutar</span><kbd>Ctrl K</kbd></button>
+        
+        <div class="clock">
+          <b>{{ now | date:'HH:mm:ss' }}</b>
+          <small>{{ now | date:'MMM d, y' }}</small>
+        </div>
+
+        <div class="notification-wrap">
+          <button class="icon-btn" type="button" title="Notificaciones de asignación" aria-label="Notificaciones de asignación"
+            (click)="toggleAssignmentNotifications()" [attr.aria-expanded]="assignmentNotificationsOpen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.4 2H4.6z"/><path d="M10 19.2a2 2 0 0 0 4 0"/></svg>
+            @if (unreadAssignmentCount > 0) { <span class="notify-count">{{ unreadAssignmentCount > 99 ? '99+' : unreadAssignmentCount }}</span> }
+          </button>
+          @if (assignmentNotificationsOpen) {
+            <section class="assignment-notification-menu" aria-label="Incidentes asignados" (click)="$event.stopPropagation()">
+              <header><b>Mis asignaciones</b><button type="button" aria-label="Cerrar notificaciones" (click)="closeAssignmentNotifications()">×</button></header>
+              @for (assignment of myAssignments; track assignment.id) {
+                <button class="assignment-notification-item" type="button" (click)="openAssignmentNotification(assignment)">
+                  <b>{{ incidentTitle(assignment.incident_id) }}</b>
+                  <small>Asignado por {{ assignment.assigned_by_username || 'el administrador' }}</small>
+                  <time>{{ assignment.assigned_at | date:'dd/MM/yy HH:mm' }}</time>
+                  @if (isAssignmentUnread(assignment.id)) { <i>NUEVO</i> }
+                </button>
+              } @empty { <div class="assignment-notification-empty">No tienes incidentes asignados.</div> }
+            </section>
+          }
+        </div>
+
+        <button
+          class="avatar"
+          type="button"
+          (click)="toggleAccountMenu()"
+          [attr.aria-expanded]="accountMenuOpen"
+          aria-haspopup="menu"
+          title="Opciones de cuenta"
+        >
+          {{ initials }}
+        </button>
+      </div>
+    </header>
+
+    @if (accountMenuOpen) {
+      <div class="account-menu-backdrop" (click)="closeAccountMenu()">
+        <section class="account-menu" role="menu" aria-label="Opciones de cuenta" (click)="$event.stopPropagation()">
+          <div class="account-menu-user">
+            <span class="avatar small-avatar">{{ initials }}</span>
+            <div><b>{{ displayName }}</b><small>{{ userEmail }}</small></div>
+          </div>
+          <button type="button" class="account-menu-option" role="menuitem" (click)="changeAccount()">
+            <b>Cambiar de cuenta</b>
+            <small>Elegir una passkey guardada en este dispositivo</small>
+          </button>
+          <button type="button" class="account-menu-logout" role="menuitem" (click)="logout()">Cerrar sesión</button>
+        </section>
+      </div>
+    }
+
+    <aside class="sidebar">
+      <div class="side-user">
+        <span class="avatar-hex">{{ sidebarName.charAt(0).toUpperCase() }}</span>
+        <div><b>{{ sidebarName }}</b><small>{{ currentRole }}</small></div>
+        <i class="dot green"></i>
+      </div>
+      <nav aria-label="Navegación principal">
+        <span class="side-label">NAVEGACIÓN <button type="button" class="side-toggle" (click)="toggleSidebar()" [attr.aria-label]="sidebarCollapsed ? 'Expandir menú' : 'Contraer menú'">‹</button></span>
+        <span class="nav-indicator" [style.--it]="navTop + 'px'" [style.--ih]="navHeight + 'px'"></span>
+        @for (item of nav; track item.name; let i = $index) {
+          <button
+            class="nav-item"
+            [class.active]="page===item.name"
+            (click)="navigate(item.name)"
+            [attr.title]="item.name + ' · Alt + ' + (i + 1)"
+          >
+            <span class="nav-icon" aria-hidden="true">
+              @switch (item.name) {
+                @case ('Dashboard') {
+                  <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/></svg>
+                }
+                @case ('Robot Fleet') {
+                  <svg viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M12 12 20 7.5M12 12v9M12 12 4 7.5"/></svg>
+                }
+                @case ('Incidents') {
+                  <svg viewBox="0 0 24 24"><path d="M12 3.5 21 19.5H3z"/><path d="M12 9.5v5"/><path d="M12 17.2h.01"/></svg>
+                }
+                @case ('Events Timeline') {
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/></svg>
+                }
+                @case ('Analytics') {
+                  <svg viewBox="0 0 24 24"><path d="M4 19.5h16"/><path d="M7 16V11"/><path d="M12 16V7"/><path d="M17 16v-3.5"/></svg>
+                }
+                @case ('System Diagnostics') {
+                  <svg viewBox="0 0 24 24"><path d="M3.5 12h4l2-5 3.5 10 2-5h5.5"/></svg>
+                }
+                @case ('Configurations') {
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M4.8 6.2l1.6 1.6M17.6 16.2l1.6 1.6M3.5 12h2.2M18.3 12h2.2M4.8 17.8l1.6-1.6M17.6 7.8l1.6-1.6"/></svg>
+                }
+                @default {
+                  <svg viewBox="0 0 24 24"><path d="M4 7.5h16M4 12h16M4 16.5h10"/></svg>
+                }
+              }
+            </span>
+
+            <span>
+              <b>{{ item.name }}</b>
+              <small>{{ item.sub }}</small>
+            </span>
+
+            @if (item.name==='Incidents' && stats.incidents>0) {
+              <i class="nav-count">{{ stats.incidents }}</i>
+            }
+            <kbd class="nav-key">{{ i + 1 }}</kbd>
+          </button>
+        }
+      </nav>
+
+      <div class="side-promo">
+        <span class="promo-status"><i class="dot green"></i> SISTEMA EN LÍNEA</span>
+        <div class="promo-orb"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lgP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14d8ff"/><stop offset="1" stop-color="#8b3dff"/></linearGradient></defs><path d="M32 3 57 17v30L32 61 7 47V17z" fill="none" stroke="url(#lgP)" stroke-width="5" stroke-linejoin="round"/><path d="M43 22H25v20h18M25 32h13" fill="none" stroke="#14d8ff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <b>ExceptionOps<br>Robotics</b>
+        <small>Smarter. Safer. Stronger.</small>
+        <div class="side-vitals">
+          <div><span>FLOTA</span><i [style.--v]="fleetAvailability"></i><em>{{ fleetAvailability }}%</em></div>
+          <div><span>SALUD</span><i [style.--v]="averageHealth"></i><em>{{ averageHealth }}%</em></div>
+        </div>
+        <span class="side-version">COMMAND CENTER · V1.0</span>
+      </div>
+      <button type="button" class="side-logout" (click)="logout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg><span>Cerrar sesión</span></button>
+    </aside>
+
+    <main class="main-content">
+      @if (latestEvents.length) {
+        <div class="ticker"><b class="ticker-tag"><i class="dot green"></i> LIVE</b>
+          <div class="ticker-track">
+            @for (e of latestEvents; track e.event_id) { <span><i class="event-dot"></i>{{ e.event_type }} · {{ e.robot_id }} — {{ e.description }}</span> }
+            @for (e of latestEvents; track e.event_id) { <span><i class="event-dot"></i>{{ e.event_type }} · {{ e.robot_id }} — {{ e.description }}</span> }
+          </div></div>
+      }
+
+      @if (notice) {
+        <div class="notice">
+          <span>{{ notice }}</span>
+          <button (click)="dismissNotice()">×</button>
+        </div>
+      }
+
+      @if (page==='Dashboard') {
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">OVERVIEW / OPERATIONS</div>
+            <h1>
+              Dashboard
+              <span class="live-pill"><i></i> LIVE SYSTEM</span>
+            </h1>
+            <p>Resumen operativo de tu infraestructura robótica.</p>
+          </div>
+          <button class="outline" (click)="loadData()">↻ Actualizar datos</button>
+        </div>
+
+        <section class="command-strip">
+          <div class="cs-text">
+            <span class="eyebrow">{{ greeting }}</span>
+            <h2>{{ displayName }}</h2>
+            <p>Todos los sistemas bajo supervisión · Rol: <b>{{ currentRole }}</b></p>
+          </div>
+          <div class="holo" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+          <div class="cs-gauges">
+            <div class="gauge" [style.--v]="fleetAvailability"><b>{{ fleetAvailability }}%</b><small>Disponibilidad</small></div>
+            <div class="gauge violet" [style.--v]="averageHealth"><b>{{ averageHealth }}%</b><small>Salud media</small></div>
+            <div class="cs-chip"><i class="dot red"></i><b>{{ highPriorityCount }}</b> alta prioridad</div>
+          </div>
+        </section>
+
+        <section class="metric-grid">
+          <article class="metric cyan">
+            <span class="metric-icon">▣</span>
+            <div>
+              <small>Total robots</small>
+              <strong>{{ shown.robots }}</strong>
+              <em>Unidades registradas</em>
+            </div>
+            <span class="metric-mark">01</span>
+            <svg class="spark" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 L15 24 L30 28 L45 14 L60 20 L75 8 L90 16 L120 4"/></svg>
+          </article>
+
+          <article class="metric green">
+            <span class="metric-icon">✓</span>
+            <div>
+              <small>Robots online</small>
+              <strong>{{ shown.online }}</strong>
+              <em>{{ stats.robots ? (stats.online/stats.robots*100 | number:'1.0-0') : 0 }}% de la flota</em>
+            </div>
+            <span class="metric-mark">02</span>
+            <svg class="spark" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 L20 26 L40 30 L60 18 L80 22 L100 10 L120 12"/></svg>
+          </article>
+
+          <article class="metric red">
+            <span class="metric-icon">⚠</span>
+            <div>
+              <small>Incidentes activos</small>
+              <strong>{{ shown.incidents }}</strong>
+              <em>Requieren seguimiento</em>
+            </div>
+            <span class="metric-mark">03</span>
+            <svg class="spark" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10 L20 18 L40 12 L60 26 L80 20 L100 30 L120 24"/></svg>
+          </article>
+
+          <article class="metric purple">
+            <span class="metric-icon">⌁</span>
+            <div>
+              <small>Eventos registrados</small>
+              <strong>{{ shown.events }}</strong>
+              <em>Actividad acumulada</em>
+            </div>
+            <span class="metric-mark">04</span>
+            <svg class="spark" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28 L15 20 L30 24 L50 6 L70 16 L90 8 L120 14"/></svg>
+          </article>
+        </section>
+
+        <section class="dashboard-grid">
+          <article class="panel hero-panel">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">FLEET COMMAND</span>
+                <h3>Centro de control robótico</h3>
+              </div>
+              <span class="live-pill"><i></i> EN VIVO</span>
+            </div>
+
+            <div class="hero-stage">
+              <img class="hero-visual" src="assets/dashboard-rover-holographic-laboratory.png" alt="Rover autónomo en un laboratorio holográfico">
+              <div class="hero-veil"></div>
+              <div class="radar radar-one"></div>
+              <div class="radar radar-two"></div>
+              <div class="stage-grid"></div>
+              <div class="hud-tags"><span>● LIVE FEED</span><span>LAT 18.49° N · LON 69.93° W</span><span>ALT 14 M</span></div>
+              <div class="stage-label">
+                <span>HOLOGRAPHIC FLEET VIEW</span>
+                <b>COMMAND PREVIEW</b>
+              </div>
+            </div>
+
+            <div class="hero-footer">
+              <span><i class="dot green"></i> Control operativo</span>
+              <span>● {{ stats.robots }} unidades</span>
+              <button (click)="navigate('Robot Fleet')">Explorar flota →</button>
+            </div>
+          </article>
+
+          <article class="panel incidents-panel">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">PRIORITY MONITOR</span>
+                <h3>Incidentes recientes</h3>
+              </div>
+              <button class="text-btn" (click)="navigate('Incidents')">Ver todos →</button>
+            </div>
+
+            @if (incidents.length) {
+              @for (incident of incidents.slice(0,4); track incident.id) {
+                <div
+                  class="incident-row"
+                  [class.critical]="incident.priority==='Critical'"
+                >
+                  <span class="incident-symbol">⚠</span>
+                  <div>
+                    <b>{{ incident.title }}</b>
+                    <small>{{ incident.robot_id }} · {{ incident.created_at | date:'HH:mm' }}</small>
+                  </div>
+                  <span class="priority" [class]="incident.priority.toLowerCase()">
+                    {{ incident.priority }}
+                  </span>
+                </div>
+              }
+            } @else {
+              <div class="empty-state">
+                <span>✓</span>
+                <b>Sin incidentes registrados</b>
+                <small>Los incidentes nuevos aparecerán aquí.</small>
+              </div>
+            }
+          </article>
+
+          <article class="panel fleet-panel">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">ROBOT STATUS</span>
+                <h3>Resumen de flota</h3>
+              </div>
+              <button class="text-btn" (click)="navigate('Robot Fleet')">Ver flota →</button>
+            </div>
+
+            <div class="fleet-summary">
+              <div
+                class="donut"
+                [style.--progress]="stats.robots ? stats.online/stats.robots*100 : 0"
+              >
+                <div>
+                  <b>{{ stats.robots ? (stats.online/stats.robots*100 | number:'1.0-0') : 0 }}%</b>
+                  <small>Online</small>
+                </div>
+              </div>
+
+              <div class="legend">
+                <span><i class="dot green"></i> Online <b>{{ stats.online }}</b></span>
+                <span><i class="dot red"></i> Offline <b>{{ offlineCount }}</b></span>
+                <span><i class="dot blue"></i> Total <b>{{ stats.robots }}</b></span>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel events-panel">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">ACTIVITY STREAM</span>
+                <h3>Últimos eventos</h3>
+              </div>
+              <button class="text-btn" (click)="navigate('Events Timeline')">Ver timeline →</button>
+            </div>
+
+            @if (latestEvents.length) {
+              @for (event of latestEvents.slice(0,5); track event.event_id) {
+                <div class="event-row">
+                  <i class="event-dot"></i>
+                  <div>
+                    <b>{{ event.event_type }}</b>
+                    <small>{{ event.description }}</small>
+                  </div>
+                  <time>{{ event.occurred_at | date:'HH:mm:ss' }}</time>
+                </div>
+              }
+            } @else {
+              <div class="empty-state compact-empty">
+                No hay eventos registrados todavía.
+              </div>
+            }
+          </article>
+        </section>
+      <article class="panel pulse-panel"><div class="panel-head"><div><span class="eyebrow">TELEMETRY PULSE</span><h3>Pulso de actividad</h3></div><span class="live-pill"><i></i> {{ events.length }} EVENTOS</span></div><div class="pulse-wrap"><svg class="pulse" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14d8ff" stop-opacity=".45"/><stop offset="1" stop-color="#8b3dff" stop-opacity="0"/></linearGradient><linearGradient id="pl" x1="0" x2="1"><stop offset="0" stop-color="#14d8ff"/><stop offset="1" stop-color="#8b3dff"/></linearGradient></defs><path class="pulse-area" [attr.d]="activityArea" fill="url(#pg)"/><path class="pulse-line" [attr.d]="activityPath" stroke="url(#pl)"/></svg></div></article>
+        <article class="panel matrix-panel">
+          <div class="panel-head">
+            <div><span class="eyebrow">NEURAL FLEET MATRIX</span><h3>Matriz de unidades</h3></div>
+            <span class="live-pill"><i></i> {{ stats.robots }} NODOS</span>
+          </div>
+          <div class="matrix">
+            @for (robot of robots.slice(0,12); track robot.id) {
+              <div class="fleet-tile" [class.off]="robot.status!=='Online'" [style.--h]="robot.health">
+                <div class="tile-ring"><b>{{ robot.health }}</b></div>
+                <span class="tile-id">{{ robot.id }}</span>
+                <small>{{ robot.model }}</small>
+                <span class="tile-state">{{ robot.status }}</span>
+              </div>
+            } @empty {
+              <div class="empty-state">Añade robots para ver la matriz de unidades.</div>
+            }
+          </div>
+        </article>
+      }
+
+      @if (page==='Robot Fleet') {
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">FLEET MANAGEMENT</div>
+            <h1>Robot Fleet</h1>
+            <p>Monitorea y administra tus unidades robóticas.</p>
+          </div>
+
+          <div class="toolbar-controls">
+            <button class="primary" (click)="openLaptopScanner()" title="Abre el escáner con la webcam de esta laptop">▣ Escáner</button>
+            @if (canManage) {
+              <button class="primary" (click)="openCreate('robot')">＋ Añadir robot</button>
+            }
+          </div>
+        </div>
+
+        <section class="metric-grid small-metrics">
+          <article class="metric cyan">
+            <span class="metric-icon">▣</span>
+            <div><small>Total robots</small><strong>{{ stats.robots }}</strong></div>
+          </article>
+
+          <article class="metric green">
+            <span class="metric-icon">✓</span>
+            <div><small>Online</small><strong>{{ stats.online }}</strong></div>
+          </article>
+
+          <article class="metric red">
+            <span class="metric-icon">⚠</span>
+            <div><small>Offline</small><strong>{{ offlineCount }}</strong></div>
+          </article>
+
+          <article class="metric purple">
+            <span class="metric-icon">⌁</span>
+            <div>
+              <small>Salud media</small>
+              <strong>{{ averageHealth }}<small>%</small></strong>
+              <em>Indicador de salud</em>
+            </div>
+          </article>
+        </section>
+
+        <section class="panel table-panel">
+          <div class="table-toolbar">
+            <div>
+              <h3>Inventario de robots</h3>
+              <small>{{ filteredRobots.length }} registros encontrados</small>
+            </div>
+
+            <div class="toolbar-controls">
+              <input
+                class="search"
+                [(ngModel)]="search"
+                placeholder="⌕ Buscar por ID, modelo o estado..."
+              >
+              <select [(ngModel)]="filter">
+                <option>Todos</option>
+                <option>Online</option>
+                <option>Offline</option>
+                <option>Maintenance</option>
+              </select>
+              <div class="seg"><button [class.on]="fleetView==='table'" (click)="fleetView='table'">☰ Tabla</button><button [class.on]="fleetView==='cards'" (click)="fleetView='cards'">▦ Tarjetas</button></div>
+            </div>
+          </div>
+
+          @if (fleetView === 'table') {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ROBOT ID</th>
+                  <th>MODELO</th>
+                  <th>FUNCIÓN</th>
+                  <th>ESTADO</th>
+                  <th>SALUD</th>
+                  <th>ACCIONES</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                @for (robot of filteredRobots; track robot.id) {
+                  <tr>
+                    <td><b class="robot-id">{{ robot.id }}</b></td>
+                    <td>{{ robot.model }}</td>
+                    <td>{{ robot.function }}</td>
+                    <td>
+                      <span class="state" [class.online]="robot.status==='Online'">
+                        {{ robot.status }}
+                      </span>
+                    </td>
+                    <td>
+                      <div class="health-cell">
+                        <span class="health-track">
+                          <i [style.width.%]="robot.health"></i>
+                        </span>
+                        {{ robot.health }}%
+                      </div>
+                    </td>
+                    <td>
+                      @if (canManage) {
+                        <button class="row-action" (click)="editRobot(robot)">Editar</button>
+                        <button class="row-action danger-text" (click)="deleteRobot(robot)">Eliminar</button>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6">
+                      <div class="empty-state">No hay robots que coincidan con la búsqueda.</div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          } @else {
+            <div class="matrix robot-cards">
+              @for (robot of filteredRobots; track robot.id) {
+                <div class="fleet-tile" [class.off]="robot.status!=='Online'" [style.--h]="robot.health">
+                  <div class="tile-ring"><b>{{ robot.health }}</b></div>
+                  <span class="tile-id">{{ robot.id }}</span>
+                  <small>{{ robot.model }}</small>
+                  <small>{{ robot.function }}</small>
+                  <span class="tile-state">{{ robot.status }}</span>
+                  @if (canManage) {
+                    <div class="tile-actions">
+                      <button class="row-action" (click)="editRobot(robot)">Editar</button>
+                      <button class="row-action danger-text" (click)="deleteRobot(robot)">Eliminar</button>
+                    </div>
+                  }
+                </div>
+              } @empty {
+                <div class="empty-state">No hay robots que coincidan con la búsqueda.</div>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      @if (page==='Incidents') {
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">EXCEPTION MANAGEMENT</div>
+            <h1>Incidents</h1>
+            <p>Registra, analiza y resuelve incidencias de la operación.</p>
+          </div>
+          <button class="primary" (click)="openCreate('incident')">＋ Reportar incidente</button>
+        </div>
+
+        <section class="metric-grid small-metrics">
+          <article class="metric red">
+            <span class="metric-icon">⚠</span>
+            <div><small>Incidentes activos</small><strong>{{ stats.incidents }}</strong></div>
+          </article>
+
+          <article class="metric amber">
+            <span class="metric-icon">◷</span>
+            <div><small>Alta prioridad</small><strong>{{ highPriorityCount }}</strong></div>
+          </article>
+
+          <article class="metric green">
+            <span class="metric-icon">✓</span>
+            <div><small>Resueltos</small><strong>{{ resolvedCount }}</strong></div>
+          </article>
+
+          <article class="metric purple">
+            <span class="metric-icon">◈</span>
+            <div><small>Total registrados</small><strong>{{ incidents.length }}</strong></div>
+          </article>
+        </section>
+
+        <section class="panel table-panel">
+          <div class="table-toolbar">
+            <div>
+              <h3>Registro de incidentes</h3>
+              <small>Seguimiento y gestión de excepciones</small>
+            </div>
+
+            <div class="toolbar-controls">
+              <input
+                class="search"
+                [(ngModel)]="search"
+                placeholder="⌕ Buscar incidentes..."
+              >
+              <select [(ngModel)]="filter">
+                <option>Todos</option>
+                <option>Critical</option>
+                <option>High</option>
+                <option>Medium</option>
+                <option>Low</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>INCIDENTE</th>
+                  <th>ROBOT</th>
+                  <th>PRIORIDAD</th>
+                  <th>ESTADO</th>
+                  <th>FECHA</th>
+                  <th>ACCIONES</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                @for (item of filteredIncidents; track item.id) {
+                  <tr>
+                    <td>
+                      <b>{{ item.title }}</b>
+                      <small class="sub-cell">{{ item.description }}</small>
+                    </td>
+                    <td>{{ item.robot_id }}</td>
+                    <td>
+                      <span class="priority" [class]="item.priority.toLowerCase()">
+                        {{ item.priority }}
+                      </span>
+                      @if (item.risk_review_status==='Pending' && item.risk_proposed_priority==='Critical') {
+                        <small class="sub-cell" role="status">Crítica propuesta · revisión pendiente</small>
+                      }
+                      @if (item.risk_review_status==='Rejected') {
+                        <small class="sub-cell">Propuesta crítica descartada</small>
+                      }
+                    </td>
+                    <td>
+                      <span class="state" [class.online]="item.status==='Resolved'">
+                        {{ item.status }}
+                      </span>
+                    </td>
+                    <td>{{ item.created_at | date:'dd/MM/yy HH:mm' }}</td>
+                    <td>
+                      @if (canManage && item.risk_review_status==='Pending' && item.risk_proposed_priority==='Critical') {
+                        <button class="row-action" (click)="reviewScannerCritical(item,true)">Confirmar riesgo</button>
+                        <button class="row-action danger-text" (click)="reviewScannerCritical(item,false)">Descartar</button>
+                      }
+                      @if (canManage) {
+                        <button class="row-action" (click)="editIncident(item)">Editar</button>
+                      }
+                      <button class="row-action" (click)="addComment(item)">Comentario</button>
+                      @if (canManage) {
+                        <button class="row-action" (click)="assignIncident(item)">Asignar</button>
+                      }
+                      @if(canManage && item.status!=='Resolved') {
+                        <button class="row-action" (click)="resolveIncident(item)">Resolver</button>
+                      }
+                      @if (canManage) {
+                        <button class="row-action danger-text" (click)="deleteIncident(item)">Eliminar</button>
+                      }
+                      @if (item.evidence_path) {
+                        <button class="row-action" (click)="toggleIncidentEvidence(item)">{{ expandedEvidenceId===item.id?'Ocultar foto':'Ver foto' }}</button>
+                      }
+                    </td>
+                  </tr>
+                  @if (expandedEvidenceId===item.id) {
+                    <tr class="incident-evidence-row"><td colspan="6">@if (expandedEvidenceUrl) {<img class="incident-evidence" [src]="expandedEvidenceUrl" alt="Fotografía privada de la excepción"><small>Imagen del escáner · se muestra solo mientras se expande este incidente.</small>} @else {<small>Abriendo la fotografía privada…</small>}</td></tr>
+                  }
+                } @empty {
+                  <tr>
+                    <td colspan="6">
+                      <div class="empty-state">No hay incidentes registrados.</div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      @if (page==='Events Timeline') {
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">SYSTEM ACTIVITY</div>
+            <h1>Events Timeline</h1>
+            <p>Historial cronológico de eventos recibidos por la plataforma.</p>
+          </div>
+
+          <div class="toolbar-controls">
+            <select [(ngModel)]="eventFilter">
+              <option>Todos</option>
+              <option>Critical</option>
+              <option>Warning</option>
+              <option>Info</option>
+            </select>
+            <button class="outline" (click)="exportEvents()">↓ Exportar CSV</button>
+            <button class="outline" (click)="loadData()">↻ Actualizar</button>
+          </div>
+        </div>
+
+        <section class="panel timeline-panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">EVENT STREAM</span>
+              <h3>Registro de actividad</h3>
+            </div>
+            <span class="live-pill"><i></i> DATA SYNC</span>
+          </div>
+
+          @for (event of filteredEvents; track event.event_id) {
+            <div class="timeline-item">
+              <div class="timeline-time">
+                {{ event.occurred_at | date:'HH:mm:ss' }}
+                <small>{{ event.occurred_at | date:'dd MMM yyyy' }}</small>
+              </div>
+
+              <i class="timeline-marker" [class]="event.severity.toLowerCase()"></i>
+
+              <div class="timeline-content">
+                <div>
+                  <b>{{ event.event_type }}</b>
+                  <span class="priority" [class]="event.severity.toLowerCase()">
+                    {{ event.severity }}
+                  </span>
+                </div>
+                <p>{{ event.description }}</p>
+                <small>Robot: {{ event.robot_id }}</small>
+                @if (event.incident_id) { <button class="row-action" type="button" (click)="openIncidentById(event.incident_id)">Abrir incidente vinculado</button> }
+              </div>
+            </div>
+          } @empty {
+            <div class="empty-state">Todavía no hay eventos en robot_events.</div>
+          }
+        </section>
+      }
+
+      @if (page==='Analytics') {
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">OPERATIONAL INTELLIGENCE</div>
+            <h1>Analytics</h1>
+            <p>Indicadores calculados a partir de los registros disponibles.</p>
+          </div>
+          <span class="live-pill">DATOS DE SUPABASE</span>
+        </div>
+
+        <section class="metric-grid">
+          <article class="metric cyan">
+            <span class="metric-icon">▣</span>
+            <div>
+              <small>Operaciones / eventos</small>
+              <strong>{{ stats.events }}</strong>
+              <em>Eventos almacenados</em>
+            </div>
+          </article>
+
+          <article class="metric green">
+            <span class="metric-icon">✓</span>
+            <div>
+              <small>Disponibilidad de flota</small>
+              <strong>{{ stats.robots ? (stats.online/stats.robots*100 | number:'1.0-1') : 0 }}%</strong>
+              <em>Robots online / total</em>
+            </div>
+          </article>
+
+          <article class="metric red">
+            <span class="metric-icon">⚠</span>
+            <div>
+              <small>Tasa de incidentes</small>
+              <strong>{{ stats.robots ? (stats.incidents/stats.robots | percent:'1.1-1') : '0%' }}</strong>
+              <em>Activos por robot</em>
+            </div>
+          </article>
+
+          <article class="metric purple">
+            <span class="metric-icon">◈</span>
+            <div>
+              <small>Obstáculos detectados</small>
+              <strong>{{ stats.obstacles }}</strong>
+              <em>Registros en obstacles</em>
+            </div>
+          </article>
+        </section>
+
+        <div class="analytics-grid">
+          <section class="panel chart-panel">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">FLEET HEALTH</span>
+                <h3>Estado de la flota</h3>
+              </div>
+            </div>
+
+            <div class="bar-chart">
+              @for (robot of robots.slice(0,10); track robot.id) {
+                <div class="bar-row">
+                  <span>{{ robot.id }}</span>
+                  <div><i [style.width.%]="robot.health"></i></div>
+                  <b>{{ robot.health }}%</b>
+                </div>
+              } @empty {
+                <div class="empty-state">Añade robots para visualizar sus indicadores.</div>
+              }
+            </div>
+          </section>
+
+          <section class="panel chart-panel">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">INCIDENT DISTRIBUTION</span>
+                <h3>Prioridad de incidentes</h3>
+              </div>
+            </div>
+
+            <div class="priority-breakdown">
+              @for (p of ['Critical','High','Medium','Low']; track p) {
+                <div>
+                  <span class="priority" [class]="p.toLowerCase()">{{ p }}</span>
+                  <b>{{ countPriority(p) }}</b>
+                  <i>
+                    <span [style.width.%]="incidents.length ? countPriority(p)/incidents.length*100 : 0"></span>
+                  </i>
+                </div>
+              }
+            </div>
+          </section>
+        </div>
+      }
+
+      @if (page==='System Diagnostics') {
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">PLATFORM HEALTH</div>
+            <h1>System Diagnostics</h1>
+            <p>Estado de conectividad y consistencia de los servicios.</p>
+          </div>
+          <button class="outline" (click)="runDiagnostics()">▶ Ejecutar revisión</button>
+        </div>
+
+        <section class="metric-grid">
+          <article class="metric green">
+            <span class="metric-icon">✓</span>
+            <div>
+              <small>Supabase client</small>
+              <strong>{{ data.configured ? 'Ready' : 'Setup' }}</strong>
+              <em>Configuración de conexión</em>
+            </div>
+          </article>
+
+          <article class="metric cyan">
+            <span class="metric-icon">▣</span>
+            <div>
+              <small>Robots consultados</small>
+              <strong>{{ stats.robots }}</strong>
+              <em>Tabla robots</em>
+            </div>
+          </article>
+
+          <article class="metric purple">
+            <span class="metric-icon">⌁</span>
+            <div>
+              <small>Eventos</small>
+              <strong>{{ stats.events }}</strong>
+              <em>Tabla robot_events</em>
+            </div>
+          </article>
+
+          <article class="metric amber">
+            <span class="metric-icon">⚠</span>
+            <div>
+              <small>Incidentes activos</small>
+              <strong>{{ stats.incidents }}</strong>
+              <em>Tabla incidents</em>
+            </div>
+          </article>
+        </section>
+
+        <div class="diagnostic-grid">
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">SERVICE STATUS</span>
+                <h3>Componentes</h3>
+              </div>
+            </div>
+
+            @if (!diagnosticResults.length) {
+              <div class="empty-state">
+                Ejecuta la revisión para comprobar permisos y conectividad de las tablas.
+              </div>
+            }
+
+            @for (c of diagnosticResults; track c.name) {
+              <div class="component-row">
+                <span class="component-check" [class.warn]="!c.ok">
+                  {{ c.ok?'✓':'!' }}
+                </span>
+                <div>
+                  <b>{{ c.name }}</b>
+                  <small>{{ c.detail }}</small>
+                </div>
+                <span class="state" [class.online]="c.ok">
+                  {{ c.ok?'Ready':'Error' }}
+                </span>
+              </div>
+            }
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">DATABASE SNAPSHOT</span>
+                <h3>Volumen de datos</h3>
+              </div>
+            </div>
+
+            <div class="db-stat"><span>Robots</span><b>{{ stats.robots }}</b></div>
+            <div class="db-stat"><span>Incidents</span><b>{{ incidents.length }}</b></div>
+            <div class="db-stat"><span>Alerts</span><b>{{ alerts.length }}</b></div>
+            <div class="db-stat"><span>Obstacles</span><b>{{ obstacles.length }}</b></div>
+            <div class="db-stat"><span>Robot events</span><b>{{ events.length }}</b></div>
+          </section>
+        </div>
+      }
+
+      @if (page==='Configurations') {
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">PLATFORM PREFERENCES</div>
+            <h1>Configurations</h1>
+            <p>Parámetros generales y opciones de operación.</p>
+          </div>
+          <span class="live-pill">CONFIGURATION CENTER</span>
+        </div>
+
+        <div class="config-grid">
+          <section class="panel config-card">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">GENERAL</span>
+                <h3>Configuración del sistema</h3>
+              </div>
+              <span class="state online">Active</span>
+            </div>
+
+            <label>
+              Nombre del sistema
+              <input #sysName [value]="settings['system_name'] || 'ExceptionOps Robotics'">
+            </label>
+
+            <label>
+              Zona horaria
+              <select #tz>
+                <option
+                  value="America/Santo_Domingo"
+                  [selected]="settings['timezone']==='America/Santo_Domingo'"
+                >
+                  (GMT-4) America/Santo_Domingo
+                </option>
+                <option value="UTC" [selected]="settings['timezone']==='UTC'">UTC</option>
+              </select>
+            </label>
+
+            <label>
+              Idioma
+              <select>
+                <option>Español</option>
+                <option>English</option>
+              </select>
+            </label>
+
+            @if (canManage) {
+              <button
+                class="primary"
+                (click)="changeSetting('system_name',sysName.value); changeSetting('timezone',tz.value)"
+              >
+                Guardar configuración
+              </button>
+            }
+          </section>
+
+          <section class="panel config-card">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">SAFETY PARAMETERS</span>
+                <h3>Parámetros de seguridad</h3>
+              </div>
+              <span class="state online">Enabled</span>
+            </div>
+
+            <label>
+              Distancia de alerta (metros)
+              <input
+                #distance
+                type="number"
+                min="0.1"
+                step="0.1"
+                [value]="settings['safety_distance_m'] || '5.0'"
+              >
+            </label>
+
+            <label>
+              Nivel de alerta
+              <select #alertLevel>
+                <option [selected]="settings['alert_level']==='Medium'">Medium</option>
+                <option [selected]="settings['alert_level']==='Low'">Low</option>
+                <option [selected]="settings['alert_level']==='High'">High</option>
+                <option [selected]="settings['alert_level']==='Critical'">Critical</option>
+              </select>
+            </label>
+
+            <p class="config-note">
+              Estos parámetros se guardan en system_settings. No activan mecanismos físicos ni sustituyen sistemas de seguridad certificados.
+            </p>
+
+            @if (canManage) {
+              <button
+                class="primary"
+                (click)="changeSetting('safety_distance_m',distance.value); changeSetting('alert_level',alertLevel.value)"
+              >
+                Guardar parámetros
+              </button>
+            }
+          </section>
+
+          <section class="panel config-card">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">ACCOUNT</span>
+                <h3>Sesión actual</h3>
+              </div>
+            </div>
+
+            <div class="account-block">
+              <span class="avatar large-avatar">{{ initials }}</span>
+              <div>
+                <b>{{ userEmail }}</b>
+                <small>Sesión autenticada mediante Supabase</small>
+              </div>
+            </div>
+
+            <button class="outline" (click)="registerPasskey()" [disabled]="busy">
+              Activar acceso biométrico en este dispositivo
+            </button>
+            @if (passkeyNotice) {
+              <p class="config-note" role="status">{{ passkeyNotice }}</p>
+            }
+            <button class="outline" (click)="logout()">Cerrar sesión</button>
+          </section>
+
+          <section class="panel config-card access-card">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">ACCESS CONTROL</span>
+                <h3>Usuarios y permisos</h3>
+              </div>
+              <span class="state" [class.online]="currentRole==='admin'">
+                {{ currentRole }}
+              </span>
+            </div>
+
+            @if (currentRole==='admin') {
+              <div class="access-list">
+                @for (profile of profiles; track profile.id) {
+                  <div class="access-row" [class.pending-user]="!profile.is_active" [class.approved-user]="!!profile.is_active">
+                    <div class="access-user">
+                      <b>{{ profile.full_name || 'Usuario sin nombre' }}</b>
+                      <small>{{ profile.email || (profile.id===currentUserId ? userEmail : profile.id) }}</small>
+                    </div>
+                    @if (editingProfileId === profile.id) {
+                      <div class="profile-editor">
+                        <input aria-label="Nombre del usuario" [(ngModel)]="profileDraft.fullName" maxlength="120">
+                        <select aria-label="Rol del usuario" [(ngModel)]="profileDraft.role">
+                          <option value="admin">Admin</option>
+                          <option value="supervisor">Supervisor</option>
+                          <option value="technician">Técnico</option>
+                        </select>
+                        <label class="active-toggle"><input type="checkbox" [(ngModel)]="profileDraft.isActive"> Acceso activo</label>
+                        <div class="user-actions">
+                          <button class="row-action" (click)="saveProfileEdit(profile)" [disabled]="userActionId === profile.id">Guardar cambios</button>
+                          <button class="row-action" (click)="cancelProfileEdit()" [disabled]="userActionId === profile.id">Cancelar</button>
+                        </div>
+                      </div>
+                    } @else {
+                      <div class="user-actions">
+                        <span class="access-status" [class.approved]="!!profile.is_active">
+                          {{ profile.is_active ? 'Confirmado' : 'Pendiente' }}
+                        </span>
+                        @if (!profile.is_active) {
+                          <button class="row-action" (click)="confirmProfile(profile)" [disabled]="userActionId === profile.id">
+                            {{ userActionId === profile.id ? 'Confirmando…' : 'Confirmar' }}
+                          </button>
+                        } @else {
+                          <button class="row-action" (click)="editProfile(profile)" [disabled]="userActionId === profile.id">Editar</button>
+                          @if (profile.id !== currentUserId) {
+                            <button class="row-action danger-text" (click)="deleteProfile(profile)" [disabled]="userActionId === profile.id">Eliminar</button>
+                          }
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="config-note">
+                Tu rol actual es <b>{{ currentRole }}</b>. La gestión de usuarios está reservada al administrador del sistema.
+              </p>
+            }
+          </section>
+        </div>
+      }
+
+      @if (page==='Operations Data') {
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">OPERATIONAL RECORDS</div>
+            <h1>Operations Data</h1>
+            <p>Gestiona obstáculos, alertas, categorías, asignaciones, comentarios e historial.</p>
+          </div>
+          <button class="outline" (click)="loadData()">↻ Actualizar</button>
+        </div>
+
+        <div class="ops-tabs">
+          @for (tab of ['Obstacles','Categories','Alerts','Assignments','Comments','Audit Logs','Status History']; track tab) {
+            <button
+              [class.active]="opsTab===tab"
+              (click)="opsTab=tab"
+            >
+              {{ tab }}
+            </button>
+          }
+        </div>
+
+        @if (opsTab==='Obstacles') {
+          <section class="panel table-panel">
+            <div class="table-toolbar">
+              <div>
+                <h3>Obstáculos detectados</h3>
+                <small>{{ obstacles.length }} registros</small>
+              </div>
+              @if (canManage) {
+                <button class="primary" (click)="openCreate('obstacle')">＋ Registrar obstáculo</button>
+              }
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ROBOT</th>
+                    <th>DESCRIPCIÓN</th>
+                    <th>CLASIFICACIÓN</th>
+                    <th>ESTADO</th>
+                    <th>DETECTADO</th>
+                    <th>ACCIONES</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  @for (o of obstacles; track o.id) {
+                    <tr>
+                      <td>{{ o.robot_id }}</td>
+                      <td>{{ o.description }} @if (o.incident_id) { <button class="row-action" type="button" (click)="openIncidentById(o.incident_id)">Abrir incidente</button> }</td>
+                      <td>{{ o.classification || '—' }}</td>
+                      <td>
+                        @if (canManage) {
+                          <select
+                            [ngModel]="o.status"
+                            (ngModelChange)="updateObstacleStatus(o,$event)"
+                          >
+                            <option>Detected</option>
+                            <option>Under Review</option>
+                            <option>Cleared</option>
+                            <option>False Positive</option>
+                          </select>
+                        } @else {
+                          {{o.status}}
+                        }
+                      </td>
+                      <td>{{ o.detected_at | date:'dd/MM/yy HH:mm' }}</td>
+                      <td>
+                        @if (canManage) {
+                          <button class="row-action" (click)="editOpsRecord('obstacle',o)">Editar</button>
+                          <button class="row-action danger-text" (click)="deleteOpsRecord('obstacles',o,'obstáculo')">Eliminar</button>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="6">
+                        <div class="empty-state">No hay obstáculos registrados.</div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        @if (opsTab==='Categories') {
+          <section class="panel table-panel">
+            <div class="table-toolbar">
+              <div>
+                <h3>Categorías de obstáculos</h3>
+                <small>{{ categories.length }} categorías</small>
+              </div>
+              @if (canManage) {
+                <button class="primary" (click)="openCreate('category')">＋ Nueva categoría</button>
+              }
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>NOMBRE</th>
+                    <th>DESCRIPCIÓN</th>
+                    <th>COLOR</th>
+                    <th>ESTADO</th>
+                    <th>ACCIONES</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  @for (c of categories; track c.id) {
+                    <tr>
+                      <td><b>{{ c.name }}</b></td>
+                      <td>{{ c.description || '—' }}</td>
+                      <td>
+                        <span class="color-swatch" [style.background]="c.color_code"></span>
+                        {{ c.color_code || '—' }}
+                      </td>
+                      <td>{{ c.is_active?'Activa':'Inactiva' }}</td>
+                      <td>
+                        @if (canManage) {
+                          <button class="row-action" (click)="editOpsRecord('category',c)">Editar</button>
+                          <button class="row-action danger-text" (click)="deleteOpsRecord('obstacle_categories',c,'categoría')">Eliminar</button>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5">
+                        <div class="empty-state">No hay categorías creadas.</div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        @if (opsTab==='Alerts') {
+          <section class="panel table-panel">
+            <div class="table-toolbar">
+              <div>
+                <h3>Centro de alertas</h3>
+                <small>{{ activeAlerts.length }} alertas pendientes</small>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ALERTA</th>
+                    <th>ROBOT</th>
+                    <th>SEVERIDAD</th>
+                    <th>ESTADO</th>
+                    <th>FECHA</th>
+                    <th>ACCIONES</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  @for (a of alerts; track a.id) {
+                    <tr>
+                      <td>
+                        <b>{{ a.title }}</b>
+                        <small class="sub-cell">{{ a.description }}</small>
+                        @if (a.incident_id) { <button class="row-action" type="button" (click)="openIncidentById(a.incident_id)">Abrir incidente vinculado</button> }
+                      </td>
+                      <td>{{ a.robot_id || '—' }}</td>
+                      <td>
+                        <span class="priority" [class]="a.severity.toLowerCase()">
+                          {{ a.severity }}
+                        </span>
+                      </td>
+                      <td>{{ a.status }}</td>
+                      <td>{{ a.created_at | date:'dd/MM/yy HH:mm' }}</td>
+                      <td>
+                        @if(canManage && a.status!=='Acknowledged' && a.status!=='Resolved') {
+                          <button class="row-action" (click)="acknowledgeAlert(a)">Reconocer</button>
+                        }
+                        @if(canManage && a.status!=='Resolved') {
+                          <button class="row-action" (click)="resolveAlert(a)">Resolver</button>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="6">
+                        <div class="empty-state">No hay alertas registradas.</div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        @if (opsTab==='Assignments') {
+          <section class="panel table-panel">
+            <div class="table-toolbar">
+              <div>
+                <h3>Asignaciones de incidentes</h3>
+                <small>{{ assignments.length }} registros</small>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>INCIDENTE</th>
+                    <th>ASIGNADO A</th>
+                    <th>ASIGNADO</th>
+                    <th>FECHA</th>
+                    <th>ESTADO</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  @for (a of assignments; track a.id) {
+                    <tr>
+                      <td>{{ incidentTitle(a.incident_id) }}</td>
+                      <td>{{ a.assigned_to_username || a.assigned_to_user_id || '—' }}</td>
+                      <td>{{ a.assigned_by_user_id || '—' }}</td>
+                      <td>{{ a.assigned_at | date:'dd/MM/yy HH:mm' }}</td>
+                      <td>
+                        {{ a.unassigned_at?'Desasignado':'Activo' }}
+                        @if(canManage && !a.unassigned_at) {
+                          <button class="row-action" (click)="unassign(a)">Desasignar</button>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5">
+                        <div class="empty-state">No hay asignaciones registradas. Puedes asignar desde Incidents.</div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        @if (opsTab==='Comments') {
+          <section class="panel table-panel">
+            <div class="table-toolbar">
+              <div>
+                <h3>Comentarios de incidentes</h3>
+                <small>{{ comments.length }} comentarios</small>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>INCIDENTE</th>
+                    <th>AUTOR</th>
+                    <th>COMENTARIO</th>
+                    <th>FECHA</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  @for (c of comments; track c.id) {
+                    <tr>
+                      <td>{{ incidentTitle(c.incident_id) }}</td>
+                      <td>{{ c.author_username || c.author_user_id || '—' }}</td>
+                      <td>{{ c.comment }}</td>
+                      <td>
+                        {{ c.created_at | date:'dd/MM/yy HH:mm' }}
+                        @if(canManage || c.author_user_id===currentUserId) {
+                          <button class="row-action" (click)="editOpsRecord('comment',c)">Editar</button>
+                          <button class="row-action danger-text" (click)="deleteOpsRecord('incident_comments',c,'comentario')">Eliminar</button>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="4">
+                        <div class="empty-state">No hay comentarios. Añádelos desde Incidents.</div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        @if (opsTab==='Audit Logs') {
+          <section class="panel table-panel">
+            <div class="table-toolbar">
+              <div>
+                <h3>Auditoría</h3>
+                <small>Registro de acciones de la plataforma</small>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>FECHA</th>
+                    <th>USUARIO</th>
+                    <th>ACCIÓN</th>
+                    <th>RECURSO</th>
+                    <th>RESULTADO</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  @for (l of auditLogs; track l.id) {
+                    <tr>
+                      <td>{{ l.occurred_at | date:'dd/MM/yy HH:mm:ss' }}</td>
+                      <td>{{ l.actor_username || l.actor_user_id || 'Sistema' }}</td>
+                      <td>{{ l.action }}</td>
+                      <td>{{ l.resource_type }} · {{ l.resource_id || '—' }}</td>
+                      <td>{{ l.outcome }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5">
+                        <div class="empty-state">No hay entradas de auditoría disponibles.</div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        @if (opsTab==='Status History') {
+          <div class="diagnostic-grid">
+            <section class="panel">
+              <div class="panel-head"><h3>Historial de robots</h3></div>
+
+              @for (h of robotHistory; track h.id) {
+                <div class="component-row">
+                  <div>
+                    <b>{{ h.robot_id }} · {{ h.previous_status || '—' }} → {{ h.new_status }}</b>
+                    <small>{{ h.changed_at | date:'dd/MM/yy HH:mm' }} · {{ h.reason || 'Sin motivo' }}</small>
+                  </div>
+                </div>
+              } @empty {
+                <div class="empty-state">No hay cambios de estado registrados.</div>
+              }
+            </section>
+
+            <section class="panel">
+              <div class="panel-head"><h3>Historial de obstáculos</h3></div>
+
+              @for (h of obstacleHistory; track h.id) {
+                <div class="component-row">
+                  <div>
+                    <b>{{ h.previous_status || '—' }} → {{ h.new_status }}</b>
+                    <small>{{ h.changed_at | date:'dd/MM/yy HH:mm' }} · {{ h.reason || 'Sin motivo' }}</small>
+                  </div>
+                </div>
+              } @empty {
+                <div class="empty-state">No hay cambios de estado registrados.</div>
+              }
+            </section>
+          </div>
+        }
+      }
+
+      <footer class="app-footer">
+        <span>
+          EXCEPTIONOPS ROBOTICS
+          <b>·</b>
+          ROBOTICS COMMAND CENTER
+        </span>
+        <span>
+          BUILD 1.0.0
+          <i class="dot green"></i>
+          {{ data.configured?'SUPABASE CONNECTED':'AWAITING CONFIGURATION' }}
+        </span>
+      </footer>
+    </main>
+  </div>
+}
+
+@if (showModal) {
+  <div class="modal-backdrop" (click)="closeRecordModal()">
+    <section class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">{{ editingId?'UPDATE RECORD':'NEW RECORD' }}</span>
+          <h2>
+            {{ modalType==='robot'
+              ? (editingId?'Editar robot':'Registrar robot')
+              : modalType==='incident'
+                ? (editingId?'Editar incidente':'Reportar incidente')
+                : modalType==='obstacle'
+                  ? (editingId?'Editar obstáculo':'Registrar obstáculo')
+                  : modalType==='category'
+                    ? (editingId?'Editar categoría':'Nueva categoría')
+                    : modalType==='comment'
+                      ? (editingId?'Editar comentario':'Añadir comentario')
+                      : 'Asignar técnico'
+            }}
+          </h2>
+        </div>
+
+        <button class="icon-btn" (click)="closeRecordModal()">×</button>
+      </div>
+
+      @if (modalType==='robot') {
+        <form (ngSubmit)="saveRecord()">
+          <label>
+            ID del robot
+            <input
+              name="robotId"
+              [(ngModel)]="robotForm.id"
+              [disabled]="!!editingId"
+              placeholder="R-001"
+              required
+            >
+          </label>
+
+          <label>
+            Modelo
+            <input
+              name="model"
+              [(ngModel)]="robotForm.model"
+              placeholder="Autonomous Rover"
+              required
+            >
+          </label>
+
+          <label>
+            Función
+            <input
+              name="function"
+              [(ngModel)]="robotForm.function"
+              placeholder="Inspección y navegación"
+              required
+            >
+          </label>
+
+          <div class="form-row">
+            <label>
+              Estado
+              <select name="status" [(ngModel)]="robotForm.status">
+                <option>Online</option>
+                <option>Offline</option>
+                <option>Maintenance</option>
+              </select>
+            </label>
+
+            <label>
+              Salud (%)
+              <input
+                name="health"
+                type="number"
+                min="0"
+                max="100"
+                [(ngModel)]="robotForm.health"
+              >
+            </label>
+          </div>
+
+          <label class="check-label">
+            <input
+              type="checkbox"
+              name="active"
+              [(ngModel)]="robotForm.is_active"
+            >
+            Unidad activa
+          </label>
+
+          <button class="primary wide" [disabled]="busy">
+            {{ busy?'Guardando…':'Guardar robot' }}
+          </button>
+        </form>
+      }
+
+      @else if (modalType==='incident') {
+        <form (ngSubmit)="saveRecord()">
+          <label>
+            Robot asociado
+            <select name="robotId" [(ngModel)]="incidentForm.robot_id" required>
+              <option value="">Selecciona un robot</option>
+              @for (r of robots; track r.id) {
+                <option [value]="r.id">{{ r.id }} · {{ r.model }}</option>
+              }
+            </select>
+          </label>
+
+          <label>
+            Título
+            <input
+              name="title"
+              [(ngModel)]="incidentForm.title"
+              placeholder="Descripción breve"
+              required
+            >
+          </label>
+
+          <label>
+            Descripción
+            <textarea
+              name="description"
+              [(ngModel)]="incidentForm.description"
+              rows="3"
+              placeholder="Describe lo ocurrido…"
+              required
+            ></textarea>
+          </label>
+
+          <div class="form-row">
+            <label>
+              Prioridad
+              <select name="priority" [(ngModel)]="incidentForm.priority">
+                <option>Low</option>
+                <option>Medium</option>
+                <option>High</option>
+                <option>Critical</option>
+              </select>
+            </label>
+
+            <label>
+              Estado
+              <select name="status" [(ngModel)]="incidentForm.status">
+                <option>Active</option>
+                <option>In Progress</option>
+                <option>Resolved</option>
+              </select>
+            </label>
+          </div>
+
+          <button class="primary wide" [disabled]="busy">
+            {{ busy?'Guardando…':'Guardar incidente' }}
+          </button>
+        </form>
+      }
+
+      @else if (modalType==='obstacle') {
+        <form (ngSubmit)="saveRecord()">
+          <label>
+            Robot asociado
+            <select name="robot" [(ngModel)]="opsForm.robot_id" required>
+              @for (r of robots; track r.id) {
+                <option [value]="r.id">{{r.id}} · {{r.model}}</option>
+              }
+            </select>
+          </label>
+
+          <label>
+            Descripción
+            <textarea
+              name="description"
+              [(ngModel)]="opsForm.description"
+              required
+              rows="3"
+            ></textarea>
+          </label>
+
+          <div class="form-row">
+            <label>
+              Clasificación
+              <input name="classification" [(ngModel)]="opsForm.classification">
+            </label>
+
+            <label>
+              Categoría
+              <select name="category" [(ngModel)]="opsForm.category_id">
+                <option value="">Sin categoría</option>
+                @for (c of categories; track c.id) {
+                  <option [value]="c.id">{{c.name}}</option>
+                }
+              </select>
+            </label>
+          </div>
+
+          <div class="form-row">
+            <label>
+              Origen
+              <input name="source" [(ngModel)]="opsForm.source">
+            </label>
+
+            <label>
+              Estado
+              <select name="status" [(ngModel)]="opsForm.status">
+                <option>Detected</option>
+                <option>Under Review</option>
+                <option>Cleared</option>
+                <option>False Positive</option>
+              </select>
+            </label>
+          </div>
+
+          <button class="primary wide" [disabled]="busy">Guardar obstáculo</button>
+        </form>
+      }
+
+      @else if (modalType==='category') {
+        <form (ngSubmit)="saveRecord()">
+          <label>
+            Nombre
+            <input name="name" [(ngModel)]="opsForm.name" required>
+          </label>
+
+          <label>
+            Descripción
+            <textarea
+              name="description"
+              [(ngModel)]="opsForm.description"
+              rows="3"
+            ></textarea>
+          </label>
+
+          <label>
+            Color
+            <input name="color" type="color" [(ngModel)]="opsForm.color_code">
+          </label>
+
+          <label class="check-label">
+            <input name="active" type="checkbox" [(ngModel)]="opsForm.is_active">
+            Categoría activa
+          </label>
+
+          <button class="primary wide" [disabled]="busy">Guardar categoría</button>
+        </form>
+      }
+
+      @else if (modalType==='comment') {
+        <form (ngSubmit)="saveRecord()">
+          <label>
+            Incidente
+            <select name="incident" [(ngModel)]="opsForm.incident_id">
+              @for (i of incidents; track i.id) {
+                <option [value]="i.id">{{i.title}}</option>
+              }
+            </select>
+          </label>
+
+          <label>
+            Comentario
+            <textarea
+              name="comment"
+              [(ngModel)]="opsForm.comment"
+              rows="4"
+              required
+            ></textarea>
+          </label>
+
+          <button class="primary wide" [disabled]="busy">Publicar comentario</button>
+        </form>
+      }
+
+      @else {
+        <form (ngSubmit)="saveRecord()">
+          <label>
+            Incidente
+            <select name="incident" [(ngModel)]="opsForm.incident_id">
+              @for (i of incidents; track i.id) {
+                <option [value]="i.id">{{i.title}}</option>
+              }
+            </select>
+          </label>
+
+          <label>
+            Técnico asignado
+            <select
+              name="technician"
+              [ngModel]="opsForm.assigned_to_user_id"
+              (ngModelChange)="selectTechnician($event)"
+              required
+            >
+              <option value="" disabled>Selecciona un técnico activo</option>
+              @for (technician of activeTechnicians; track technician.id) {
+                <option [value]="technician.id">{{ technician.full_name || technician.email || 'Técnico' }}{{ technician.full_name && technician.email ? ' · ' + technician.email : '' }}</option>
+              } @empty {
+                <option value="" disabled>{{ technicianDirectoryError || 'No hay técnicos activos registrados' }}</option>
+              }
+            </select>
+          </label>
+
+          <button class="primary wide" [disabled]="busy">Guardar asignación</button>
+        </form>
+      }
+    </section>
+  </div>
+}
+
+@if (paletteOpen) {
+  <div class="palette-backdrop" (click)="closePalette()">
+    <section class="palette" (click)="$event.stopPropagation()">
+      <div class="palette-input"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <input id="eo-palette-input" [(ngModel)]="paletteQuery" (ngModelChange)="paletteIndex=0" (keydown)="onPaletteKey($event)" placeholder="Buscar sección o acción…" autocomplete="off">
+        <kbd>ESC</kbd>
+      </div>
+      <div class="palette-list">
+        @for (it of paletteItems; track it.label; let i = $index) {
+          <button class="palette-item" [class.sel]="i===paletteIndex" (mouseenter)="paletteIndex=i" (click)="runPalette(it)">
+            <span class="pk">{{ it.kind }}</span><b>{{ it.label }}</b><small>{{ it.hint }}</small><i>↵</i>
+          </button>
+        } @empty {
+          <div class="empty-state compact-empty">Sin resultados</div>
+        }
+      </div>
+    </section>
+  </div>
+}
+
+@if (scannerRobotPickerOpen) {
+  <div class="modal-backdrop scanner-robot-picker-backdrop" (click)="closeScannerRobotPicker()">
+    <section class="modal scanner-robot-picker" role="dialog" aria-modal="true" aria-labelledby="scannerRobotPickerTitle" (click)="$event.stopPropagation()">
+      <header class="modal-head">
+        <div><span class="eyebrow">PREPARAR ESCANEO</span><h2 id="scannerRobotPickerTitle">Elige el robot</h2></div>
+        <button type="button" class="row-action" aria-label="Cerrar selección de robot" (click)="closeScannerRobotPicker()">×</button>
+      </header>
+      <p class="scanner-robot-picker-copy">La excepción detectada se asociará al robot seleccionado.</p>
+      <label class="scanner-robot-picker-label" for="scannerRobotChoice">Robot activo</label>
+      <select id="scannerRobotChoice" class="scanner-robot-picker-select" [(ngModel)]="scannerRobotChoiceId">
+        @for (robot of activeRobots; track robot.id) {
+          <option [value]="robot.id">{{ robot.id }} · {{ robot.model }} — {{ robot.function }}</option>
+        }
+      </select>
+      <div class="scanner-robot-picker-actions">
+        <button type="button" class="outline" (click)="closeScannerRobotPicker()">Cancelar</button>
+        <button type="button" class="primary" [disabled]="!scannerRobotChoiceId" (click)="startScannerForChosenRobot()">Usar este robot</button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (nativeScannerOpen) {
+  <div class="native-scanner-overlay" role="dialog" aria-modal="true" aria-label="Escáner móvil">
+    <header class="native-scanner-header">
+      <b>EXCEPTIONOPS · ESCÁNER</b>
+      <button type="button" (click)="closeNativeScanner()" aria-label="Cerrar escáner">Cerrar</button>
+    </header>
+    @if (scannerLoading) { <div class="native-scanner-feedback" role="status">Cargando el escáner…</div> }
+    @if (scannerError) {
+      <div class="native-scanner-feedback error" role="alert">
+        <b>No se pudo mostrar el escáner</b>
+        <p>{{ scannerError }}</p>
+        <button type="button" (click)="reloadScanner()">Reintentar</button>
+      </div>
+    }
+    <iframe #nativeScannerFrame (load)="nativeScannerLoaded()" (error)="scannerFrameFailed()" title="Escáner de obstáculos" allow="camera; autoplay; fullscreen"></iframe>
+  </div>
+}

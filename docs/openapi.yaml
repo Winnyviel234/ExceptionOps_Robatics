@@ -1,0 +1,84 @@
+openapi: 3.0.3
+info:
+  title: ExceptionOps Sensor Ingestion API
+  version: 1.0.0
+  description: Authenticated HC-SR04 hardware readings for ExceptionOps Robotics.
+servers:
+  - url: https://{project_ref}.supabase.co/functions/v1
+    variables:
+      project_ref:
+        default: your-project-ref
+paths:
+  /ingest-sensor-data:
+    post:
+      summary: Ingest one hardware ultrasonic reading
+      security:
+        - sensorIngestToken: []
+      parameters:
+        - in: header
+          name: Content-Type
+          required: true
+          schema:
+            type: string
+            enum: [application/json]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SensorReading'
+      responses:
+        '201':
+          description: New measurement stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestResult'
+        '200':
+          description: Idempotent duplicate accepted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestResult'
+        '400': { description: Invalid measurement payload. }
+        '401': { description: Missing or invalid ingestion token. }
+        '405': { description: Method not allowed. }
+        '413': { description: Payload exceeds 16 KiB. }
+        '415': { description: Content-Type must be application/json. }
+        '500': { description: Server configuration or persistence failure. }
+components:
+  securitySchemes:
+    sensorIngestToken:
+      type: http
+      scheme: bearer
+      bearerFormat: shared ingestion token
+  schemas:
+    SensorReading:
+      type: object
+      required: [device_id, robot_id, sensor_id, measurement_type, distance, unit, source]
+      description: Supply event_id or timestamp (or both) so retries can be deduplicated.
+      properties:
+        device_id: { type: string, minLength: 1, maxLength: 120 }
+        robot_id: { type: string, minLength: 1, maxLength: 120 }
+        sensor_id: { type: string, minLength: 1, maxLength: 120 }
+        measurement_type: { type: string, enum: [ultrasonic_distance] }
+        distance: { type: number, minimum: 0, maximum: 1000000 }
+        unit: { type: string, enum: [cm] }
+        source: { type: string, enum: [hardware] }
+        event_id: { type: string, maxLength: 160 }
+        uptime_ms: { type: integer, minimum: 0 }
+        timestamp: { type: string, format: date-time }
+        timestamp_source: { type: string, enum: [device, bridge, server_received] }
+    IngestResult:
+      type: object
+      required: [accepted, duplicate, measurement_id, reading_status, obstacle_candidate, threshold_configured, source]
+      properties:
+        accepted: { type: boolean, enum: [true] }
+        duplicate: { type: boolean }
+        measurement_id: { type: string, format: uuid }
+        reading_status: { type: string, enum: [valid, out_of_range] }
+        obstacle_candidate: { type: boolean }
+        threshold_configured: { type: boolean }
+        source: { type: string, enum: [hardware] }
+
+

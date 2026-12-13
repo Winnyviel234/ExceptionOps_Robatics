@@ -1,0 +1,13 @@
+1..12
+ok 1 - metadata-aware scanner RPC exists
+ok 2 - legacy scanner RPC remains available
+ok 3 - critical-review RPC exists
+ok 4 - authenticated role can call the review RPC
+ok 5 - anonymous role cannot call the review RPC
+ok 6 - review RPC runs as invoker and therefore observes caller RLS
+ok 7 - critical proposal is stored at High priority
+ok 8 - critical proposal is recorded as pending review
+ok 9 - scanner report RPC does not create alerts directly
+ok 10 - review requires an authorized role and locks the incident row
+ok 11 - critical alert is emitted only after the approval branch
+ok 12 - RLS remains enabled and direct critical scanner inserts are blocked

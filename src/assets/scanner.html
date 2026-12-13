@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ExceptionOps Escáner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="dns-prefetch" href="//cdn.jsdelivr.net">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" crossorigin>
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{color-scheme:dark;--bg:#050a1f;--line:#4b3a9e;--fg:#eef4ff;--mut:#bdb6e8;--cyan:#22d3ff;--violet:#a875ff;--green:#35f0a5;--grad:linear-gradient(90deg,#0b72c4,#7c35e0 60%,#9a2fd0)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+ body{margin:0;min-height:100vh;min-height:100dvh;color:var(--fg);font:15px Outfit,system-ui,sans-serif;background:radial-gradient(circle at 100% 0,#4a1d8f 0,transparent 48%),radial-gradient(circle at 0 30%,#0d2a66 0,transparent 50%),radial-gradient(circle at 80% 100%,#331066 0,transparent 45%),var(--bg)}
+.wrap{max-width:1100px;margin:auto;padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.logo{font-size:19px;font-weight:700}.logo b{color:var(--cyan)}
+button,input{font:inherit;color:var(--fg);border:1px solid var(--line);border-radius:26px;min-height:46px;background:transparent}
+button{font-weight:600;padding:0 18px;cursor:pointer}button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+button[aria-pressed=true]{border-color:var(--violet);background:#2b1766;box-shadow:0 0 16px #8b4dff66}
+.primary{background:var(--grad);border:0;color:#fff;box-shadow:0 8px 24px #7c35e066}
+p{margin:0;color:var(--mut);line-height:1.5}
+#escaner{max-width:480px;margin:auto}
+#vincular{padding:10px;gap:6px}#vincular p{font-size:13px;text-align:center}#entrada::placeholder{letter-spacing:0}
+#estado{font-size:13px;margin:8px 0}
+.visor{position:relative;height:38vh;height:38dvh;min-height:200px;max-height:420px;border-radius:28px;overflow:hidden;border:2px solid transparent;background:linear-gradient(#100c33,#100c33) padding-box,linear-gradient(135deg,var(--cyan),var(--violet),#d65cff) border-box;box-shadow:0 0 34px #7c35e055}
+video{display:block;width:100%;height:100%;object-fit:cover}.espejo{transform:scaleX(-1)}
+#cajas{position:absolute;inset:0}
+.caja{position:absolute;min-height:0;padding:0;border:2px solid var(--violet);border-radius:10px;transition:left .2s,top .2s,width .2s,height .2s}
+.caja span{position:absolute;left:0;top:0;white-space:nowrap;padding:3px 7px;border-radius:7px 0;background:#7c35e0;font-size:12px}
+.caja.sel{border:3px solid var(--c);box-shadow:0 0 16px var(--c)}
+.scan{position:absolute;left:0;right:0;height:50px;pointer-events:none;background:linear-gradient(transparent,#a875ff44);border-bottom:2px solid var(--cyan);animation:baja 2.6s ease-in-out infinite alternate}
+@keyframes baja{from{top:-50px}to{top:calc(100% - 50px)}}
+#iniciar{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap}
+#girar{position:absolute;right:12px;bottom:12px;z-index:3;width:58px;height:58px;padding:0;display:grid;place-items:center;border-radius:50%;background:#2b1766e6;border:2px solid var(--violet);box-shadow:0 0 18px #8b4dff88}
+.card{margin-top:10px;padding:14px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(160deg,#1c1250,#0a1434 70%);display:flex;flex-direction:column;gap:10px;min-width:0}
+.fila{display:flex;gap:10px;align-items:center;justify-content:space-between}.fila>.crece,.fila>input{flex:1;min-width:0}
+.big{font-size:19px;font-weight:700}
+.nivel{color:var(--c);border:1px solid var(--c);padding:6px 12px;border-radius:16px;font-size:13px;font-weight:600;white-space:nowrap}
+.peligro .visor{box-shadow:0 0 40px #ff5c8a}
+#analisis{font-size:13px;min-height:2.8em;color:#c8d7ff}
+.review-alert{padding:12px;border:1px solid #ffb547;border-radius:14px;background:#482d12;color:#fff0cf;font-size:13px;line-height:1.45}
+.review-alert strong{display:block;color:#ffd27a;margin-bottom:4px}
+.review-alert button{margin-top:8px;min-height:38px;border-color:#ffb547}
+#manualDetalle{width:100%;min-height:40px;letter-spacing:0;text-align:left;font-size:13px}
+.no-certificado{font-size:11px!important;color:#91a5ce!important}
+input{padding:0 16px;background:#0b0a2a;letter-spacing:4px;text-align:center}
+summary{min-height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--mut)}details button{width:100%}
+.panelTop{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:18px}
+h1{margin:0;font-size:clamp(24px,5vw,34px)}h1 span{color:var(--violet)}
+#aviso{max-width:380px;margin:14px auto 0;padding:18px;border-radius:24px;background:#1b1054;border:2px solid var(--violet);box-shadow:0 18px 50px #000a,0 0 30px #8b4dff66;text-align:center;animation:entra .4s ease-out}
+#codigo{font-size:46px;font-weight:700;letter-spacing:8px;margin:6px 0}
+.conteo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.conteo div{padding:12px;border-radius:16px;border:1px solid var(--c);color:var(--c);background:#120d36;font-size:13px}.conteo b{display:block;font-size:30px;color:var(--fg)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media(min-width:860px){.cols{grid-template-columns:minmax(0,1fr) 420px;align-items:start}.cols>#detalle{position:sticky;top:12px}}
+#lista{display:flex;flex-direction:column;gap:8px}
+#lista button{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 14px 8px 8px;border-radius:16px;text-align:left;animation:entra .4s ease-out}
+#lista img{width:64px;height:48px;object-fit:cover;border-radius:10px}#lista small{display:block;color:var(--mut);font-weight:400}#lista em{font-style:normal;color:var(--c)}
+#foto{width:100%;border-radius:14px}
+#camaraSelectRow{display:none}
+body.laptop .wrap{max-width:1440px;padding:18px clamp(12px,2.5vw,36px) 34px}
+body.laptop #escaner{max-width:none;margin:16px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,340px);align-items:start;gap:14px}
+body.laptop #vincular,body.laptop #girar{display:none!important}
+body.android #vincular,body.android #panel,body.android #camaraSelectRow{display:none!important}
+body.android #girar{display:grid!important}
+body.android .wrap{max-width:760px;padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 24px max(12px,env(safe-area-inset-left,0px))}
+body.android #escaner{max-width:none;margin:12px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+body.android #escaner>.card{grid-column:1;grid-row:auto;margin:0}
+body.android #estado{grid-column:1/-1}
+body.laptop #panel{display:none!important}
+body.laptop #estado{grid-column:1/-1;margin:0;padding:10px 14px;border:1px solid #22d3ff55;border-radius:12px;background:#091632;color:#cdeaff}
+body.laptop #camaraSelectRow{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 14px;border:1px solid #4b3a9e;border-radius:14px;background:#0b1230}
+body.laptop #camaraSelectRow label{font-weight:600;color:#c8d7ff}
+body.laptop #camaraLista{min-width:min(320px,100%);flex:1;min-height:42px;padding:8px 12px;border:1px solid #4b3a9e;border-radius:12px;color:#eef4ff;background:#080f27}
+body.laptop #camaraEstado{font-size:12px;color:var(--mut)}
+body.laptop .visor{grid-column:1;grid-row:3;height:min(62vh,640px);height:min(62dvh,640px);min-height:320px;max-height:720px;border-radius:20px}
+body.laptop #escaner>.card{grid-column:2;grid-row:3;margin:0;min-height:100%;justify-content:center}
+body.laptop #panel .cols{grid-template-columns:minmax(0,1fr) minmax(300px,420px)}
+body.laptop #panel .panelTop{margin-top:10px}
+body.laptop #envio{min-height:1.5em}
+@media(max-width:860px){body.laptop #escaner{grid-template-columns:minmax(0,1fr)}body.laptop .visor,body.laptop #escaner>.card{grid-column:1;grid-row:auto}body.laptop #escaner>.card{min-height:0}body.laptop #panel .cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){body.laptop .visor{height:46dvh;min-height:240px}body.laptop #codigo{font-size:clamp(32px,12vw,46px);letter-spacing:.12em}body.laptop .conteo{gap:6px}body.laptop .conteo div{padding:8px;font-size:11px}body.laptop .conteo b{font-size:24px}}
+@keyframes entra{from{opacity:0;transform:translateY(-18px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<script>if(location.hash==='#android')document.body.classList.add('android');else if(location.hash==='#laptop')document.body.classList.add('laptop');</script>
+<div class="wrap">
+<header>
+  <div class="logo">Exception<b>Ops</b> Robotics</div>
+</header>
+
+<section id="escaner" hidden>
+  <form class="card" id="vincular">
+    <div class="fila"><input id="entrada" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" placeholder="Código de la laptop" aria-label="Código de la laptop"><button id="bVincular" class="primary">Vincular</button></div>
+    <p id="enlace" role="status">Sin vincular.</p>
+  </form>
+  <div id="camaraSelectRow">
+    <label for="camaraLista">Cámara de esta laptop</label>
+    <select id="camaraLista" aria-label="Seleccionar webcam"><option value="">Cámara predeterminada</option></select>
+    <span id="camaraEstado" role="status">Buscando cámaras…</span>
+  </div>
+  <p id="estado" role="status">Preparando…</p>
+  <div class="visor"><video id="video" playsinline muted></video><div id="cajas"></div><div class="scan"></div><button type="button" class="primary" id="iniciar">Activar cámara</button><button type="button" id="girar" aria-label="Cambiar a cámara trasera"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2.5L9 4h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M8.5 12.5a3.7 3.7 0 0 1 6.3-1.9M15 8.5v2.3h-2.3M15.5 13.5a3.7 3.7 0 0 1-6.3 1.9M9 17.5v-2.3h2.3"/></svg></button></div>
+  <div class="card">
+    <div class="fila"><div><p id="obj">Apunta a un objeto</p><div class="big" id="dist">—</div></div><span class="nivel" id="niv" hidden></span></div>
+    <p id="analisis">Evaluación visual preliminar. La cámara estima rangos, no mide distancias exactas.</p>
+    <input id="manualDetalle" type="text" maxlength="180" placeholder="Describe la excepción (opcional)" aria-label="Descripción manual de la excepción">
+    <div id="revision" class="review-alert" role="alert" hidden><strong>Revisión humana requerida</strong><span id="revisionTexto"></span><button type="button" id="verIncidentes">Abrir incidentes del dashboard</button></div>
+    <button type="button" class="primary" id="reportar" disabled>Reportar excepción</button>
+    <div class="fila"><button type="button" class="crece" id="alertas" aria-pressed="true">Avisos de revisión: activos</button><button type="button" class="crece" id="auto" aria-pressed="true">Envío automático: activo</button></div>
+    <p id="envio" role="status"></p>
+    <details><summary>Ajustar distancia</summary><button type="button" id="calibrar" disabled>El objeto marcado está a 1 metro</button></details>
+    <p class="no-certificado">IA local: reconoce categorías comunes, no taladros ni toda maquinaria industrial. Cajas y zapatos pueden no clasificarse. No sustituye supervisión humana ni un sistema certificado.</p>
+  </div>
+</section>
+
+<section id="panel">
+  <div id="aviso" role="alertdialog" aria-label="Código de vinculación" hidden>
+    <p>Escribe este código en el celular</p><div id="codigo"></div><p id="vence"></p>
+    <button type="button" id="compartir" style="margin-top:10px">Copiar enlace para el celular</button><p id="enlaceCelular" role="status"></p>
+    <button type="button" id="cerrar" style="margin-top:10px">Cerrar</button>
+  </div>
+  <div class="panelTop">
+    <div><h1>Excepciones <span>en vivo</span></h1><p id="conex" role="status">Sin celular vinculado.</p></div>
+    <div class="fila"><button type="button" id="verCodigo" hidden>Ver código</button><button type="button" class="primary" id="pedir" hidden>Solicitar código</button></div>
+  </div>
+  <div class="conteo">
+    <div style="--c:#ff5c8a">Críticas<b id="n0">0</b></div><div style="--c:#ffb547">Precaución<b id="n1">0</b></div><div style="--c:#22d3ff">Aviso<b id="n2">0</b></div>
+  </div>
+  <div class="cols">
+    <div class="card"><p id="vacio">Aún no hay excepciones. Vincula el celular para recibirlas.</p><div id="lista"></div></div>
+    <div class="card" id="detalle" hidden>
+      <img id="foto" alt="Captura de la excepción">
+      <div class="fila"><div><strong id="dTit"></strong><p id="dInfo"></p></div><span class="nivel" id="dNiv"></span></div>
+      <div class="fila"><button type="button" class="crece primary" id="resolver">Marcar resuelta</button><button type="button" id="borrar">Eliminar</button></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<script src="scanner-detection.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const DETECTION = window.ExceptionOpsDetection;
+let peerLibraryPromise = null;
+function cargarPeer(){
+  if (window.Peer) return Promise.resolve();
+  peerLibraryPromise ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+    script.onload = () => window.Peer ? resolve() : reject(new Error('PeerJS no quedó disponible.'));
+    script.onerror = () => reject(new Error('No se pudo cargar el canal de vinculación. Revisa internet.'));
+    document.head.append(script);
+  });
+  return peerLibraryPromise;
+}
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+const recordar = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const NIV = [
+  {nombre: 'Candidata crítica', rango: 'Propuesta pendiente de revisión humana', color: '#ffb547'},
+  {nombre: 'Atención', rango: 'Revisar el obstáculo o su proximidad', color: '#ffb547'},
+  {nombre: 'Obstáculo', rango: 'Incidente sin peligro inminente detectado', color: '#22d3ff'}];
+const OPC = () => window.PEER_OPC || {};
+const PREFIJO = 'exceptionops-';
+const azar = () => crypto.getRandomValues(new Uint32Array(1))[0];
+let apiConfig = (() => {
+  const q = new URLSearchParams(location.search);
+  return { supabaseUrl: q.get('supabaseUrl') || '', supabaseAnonKey: q.get('supabaseAnonKey') || '' };
+})();
+async function pairingApi(action, values = {}){
+  if (!apiConfig.supabaseUrl || !apiConfig.supabaseAnonKey) throw new Error('No se recibió la configuración segura del emparejamiento. Cierra y vuelve a abrir el escáner desde Robot Fleet.');
+  const response = await fetch(apiConfig.supabaseUrl.replace(/\/$/, '') + '/functions/v1/mobile-scanner-pairing', {
+    method:'POST', headers:{'Content-Type':'application/json','apikey':apiConfig.supabaseAnonKey,'Authorization':'Bearer ' + apiConfig.supabaseAnonKey},
+    body:JSON.stringify({action,...values})
+  });
+  let data = {}; try { data = await response.json(); } catch {}
+  if (!response.ok) {
+    const messages = {invalid_code:'Código incorrecto.', expired_code:'El código venció. Pide otro en la laptop.', rate_limited:'Demasiados intentos. Espera 30 segundos.', pairing_rate_limited:'Espera 10 segundos antes de pedir otro código.', pairing_not_active:'La sesión expiró. Pide otro código en la laptop.'};
+    throw new Error(messages[data.error] || 'No se pudo completar la vinculación. Comprueba internet e inténtalo de nuevo.');
+  }
+  return data;
+}
+
+/* ───────── Detección en segundo plano ───────── */
+const LIBRERIAS = ['https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js', 'https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js'];
+let detector = null, cargandoDetector = null;
+function enSegundoPlano(){
+  return new Promise((ok, mal) => {
+    const codigo = `const DETECTION_OPTIONS=${JSON.stringify(DETECTION.CONFIG)}; let m;
+      onmessage = async e => { try {
+        if (e.data.libs) { importScripts(...e.data.libs); await tf.ready();
+          m = await cocoSsd.load({base:'lite_mobilenet_v2'}); postMessage({listo: true, backend:tf.getBackend()}); return; }
+        postMessage({r: await m.detect(e.data.img, DETECTION_OPTIONS.maxBoxes, DETECTION_OPTIONS.minScore)});
+      } catch (err) { postMessage({error: String(err)}); } };`;
+    const w = new Worker(URL.createObjectURL(new Blob([codigo], {type: 'text/javascript'})));
+    let espera = null;
+    const limite = setTimeout(() => romper(), 45000);
+    function romper(){ clearTimeout(limite); w.terminate(); const e = new Error('worker'); if (espera) espera.mal(e); mal(e); }
+    w.onerror = romper;
+    w.onmessage = e => {
+      if (e.data.listo) { clearTimeout(limite); ok(img => new Promise((res, rej) => {
+        const t = setTimeout(romper, 15000);
+        espera = {res: r => { clearTimeout(t); res(r); }, mal: x => { clearTimeout(t); rej(x); }};
+        w.postMessage({img}, [img.data.buffer]);
+      })); }
+      else if (e.data.error) romper();
+      else { espera?.res(e.data.r); espera = null; }
+    };
+    w.postMessage({libs: LIBRERIAS});
+  });
+}
+/* respaldo para teléfonos que no pueden detectar en segundo plano */
+async function enPantalla(){
+  for (const src of LIBRERIAS) await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); mal(new Error('red')); }; document.head.append(s); });
+  await tf.ready(); const m = await cocoSsd.load({base:'lite_mobilenet_v2'});
+  return img => m.detect(img, DETECTION.CONFIG.maxBoxes, DETECTION.CONFIG.minScore);
+}
+function prepararDetector(){
+  cargandoDetector ??= enSegundoPlano().catch(enPantalla).then(d => detector = d).finally(() => cargandoDetector = null);
+  return cargandoDetector;
+}
+
+/* ───────── Cámara, seguimiento y distancia ───────── */
+/* tamaño típico (m) usado solo para estimar el rango */
+const T = {person:1.7,'cell phone':.15,laptop:.35,book:.24,backpack:.45,handbag:.35,suitcase:.65,bottle:.25,cup:.11,chair:.9,couch:1.8,bed:2,'dining table':1.2,tv:.8,mouse:.11,remote:.17,keyboard:.4,scissors:.18,clock:.3,vase:.25,'potted plant':.4,umbrella:.9,microwave:.5,oven:.7,sink:.5,refrigerator:1.7,toilet:.7,bicycle:1.7,car:4.3,motorcycle:2,bus:10,truck:7,dog:.7,cat:.45};
+const NOMBRES_CLASES = {
+  person:'Persona', bicycle:'Bicicleta', car:'Automóvil', motorcycle:'Motocicleta', airplane:'Avión', bus:'Autobús', train:'Tren', truck:'Camión', boat:'Barco',
+  'traffic light':'Semáforo', 'fire hydrant':'Hidrante', 'stop sign':'Señal de alto', 'parking meter':'Parquímetro', bench:'Banca', bird:'Ave', cat:'Gato', dog:'Perro', horse:'Caballo', sheep:'Oveja', cow:'Vaca', elephant:'Elefante', bear:'Oso', zebra:'Cebra', giraffe:'Jirafa',
+  backpack:'Mochila', umbrella:'Paraguas', handbag:'Bolso', tie:'Corbata', suitcase:'Maleta', frisbee:'Frisbi', skis:'Esquís', snowboard:'Tabla de snowboard', 'sports ball':'Balón', kite:'Cometa', 'baseball bat':'Bate', 'baseball glove':'Guante de béisbol', skateboard:'Patineta', surfboard:'Tabla de surf', 'tennis racket':'Raqueta',
+  bottle:'Botella', 'wine glass':'Copa', cup:'Taza', fork:'Tenedor', knife:'Cuchillo', spoon:'Cuchara', bowl:'Tazón', banana:'Plátano', apple:'Manzana', sandwich:'Sándwich', orange:'Naranja', broccoli:'Brócoli', carrot:'Zanahoria', 'hot dog':'Hot dog', pizza:'Pizza', donut:'Dona', cake:'Pastel',
+  chair:'Silla', couch:'Sofá', 'potted plant':'Planta', bed:'Cama', 'dining table':'Mesa', toilet:'Inodoro', tv:'Televisor', laptop:'Computadora portátil', mouse:'Ratón', remote:'Control remoto', keyboard:'Teclado', 'cell phone':'Teléfono', microwave:'Microondas', oven:'Horno', toaster:'Tostadora', sink:'Fregadero', refrigerator:'Refrigerador', book:'Libro', clock:'Reloj', vase:'Jarrón', scissors:'Tijeras', 'teddy bear':'Oso de peluche', 'hair drier':'Secador de pelo', toothbrush:'Cepillo de dientes'
+};
+const nombreClase = clase => NOMBRES_CLASES[clase] || String(clase || 'Objeto').replace(/\b\w/g, letra => letra.toLocaleUpperCase('es'));
+let flujo = null, lado = 'user', camaraId = '', abriendo = false, pistas = [], serie = 0, selId = null, actual = null, cal = recordar('eops-cal2', 1);
+const lienzo = document.createElement('canvas'), marcos = new Map();
+function actualizarBotonReporte(){
+  const disponible = !!flujo && $('video').readyState >= 2;
+  $('reportar').disabled = !disponible;
+  $('reportar').textContent = actual ? 'Reportar detección al dashboard' : 'Reportar excepción manual al dashboard';
+}
+
+function distancia(o){
+  const v = $('video'), foco = Math.max(v.videoWidth, v.videoHeight) / (2 * Math.tan(34 * Math.PI / 180));
+  /* una persona cortada por el borde se mide por su ancho (hombros, 0.5 m) */
+  if (o.clase === 'person' && (o.y <= 4 || o.y + o.h >= v.videoHeight - 4)) return .5 * foco / Math.max(o.w, 1) * cal;
+  return (T[o.clase] ?? .3) * foco / Math.max(o.w, o.h, 1) * cal;
+}
+const RIESGO_MOVIL = new Set(['car','truck','bus','train','motorcycle']);
+const CLASES_RECONOCIDAS = new Set(['person','car','truck','bus','train','motorcycle','bicycle','chair','couch','bed','dining table','suitcase','backpack','bottle','book','laptop','cell phone','scissors','skateboard','bench','umbrella','dog','cat']);
+function evaluarRiesgo(o, todos){
+  const v = $('video'), diagonal = Math.hypot(v.videoWidth || 1, v.videoHeight || 1);
+  const personas = todos.filter(x => x.clase === 'person');
+  const cx = o.x + o.w / 2, cy = o.y + o.h / 2;
+  const distanciaPersona = personas.length ? Math.min(...personas.map(p => Math.hypot(cx - (p.x + p.w/2), cy - (p.y + p.h/2)) / diagonal)) : Infinity;
+  const d = o.d;
+  const peligroConocido = RIESGO_MOVIL.has(o.clase);
+  const cerca = Number.isFinite(d) && d < 1.35;
+  const via = cx / Math.max(1, v.videoWidth) > .28 && cx / Math.max(1, v.videoWidth) < .72 && cy / Math.max(1, v.videoHeight) > .35;
+  if (peligroConocido && distanciaPersona < .24 && d < 3.5 && o.score >= .45) {
+    return {nivel:0, prioridad:'Critical', nombre:'Riesgo crítico', analisis:'Vehículo o transporte reconocido muy próximo a una persona. Requiere atención inmediata; confirma visualmente la escena.'};
+  }
+  if ((peligroConocido && cerca) || (cerca && via) || (o.clase === 'scissors' && distanciaPersona < .18 && d < 1.5)) {
+    return {nivel:1, prioridad:'High', nombre:'Atención requerida', analisis:'Objeto cercano o en la zona de paso. Revisa el entorno y toma medidas preventivas.'};
+  }
+  if (CLASES_RECONOCIDAS.has(o.clase)) {
+    return {nivel:2, prioridad:'Low', nombre:'Obstáculo', analisis:'Objeto detectado sin señal visual suficiente de peligro inminente. Se registra como incidente, no como alerta crítica.'};
+  }
+  return {nivel:2, prioridad:'Low', nombre:'Objeto por revisar', analisis:'La categoría o el riesgo no se pudieron confirmar con esta cámara. Se registra para revisión humana, sin elevarlo a crítico.'};
+}
+/* margen para que el nivel no parpadee en los límites */
+function nivelEstable(d, antes){
+  const n = d < 1 ? 0 : d <= 2 ? 1 : 2;
+  if (antes == null || n === antes) return n;
+  return Math.abs(d - (Math.min(n, antes) === 0 ? 1 : 2)) < .12 ? antes : n;
+}
+function recorte(){
+  const v = $('video'), r = v.parentElement.clientWidth / v.parentElement.clientHeight || 1;
+  const w = Math.min(v.videoWidth, v.videoHeight * r), h = Math.min(v.videoHeight, v.videoWidth / r);
+  return {x: (v.videoWidth - w) / 2, y: (v.videoHeight - h) / 2, w, h};
+}
+function seguir(nuevos){
+  const updated = DETECTION.updateTracks(pistas, nuevos, serie, Date.now(), {frameWidth:$('video').videoWidth,frameHeight:$('video').videoHeight});
+  pistas = updated.tracks; serie = updated.nextId;
+}
+function pintar(){
+  const z = recorte();
+  const candidatos = pistas.filter(p => p.hits >= 2 && p.misses < 2).map(p => { p.clase = p.classLabel; p.d = distancia(p); p.nombre = nombreClase(p.classLabel); return p; });
+  const vistos = candidatos.map(p => { p.riesgo = evaluarRiesgo(p, candidatos); p.nivel = p.riesgo.nivel; return p; }).sort((a, b) => a.d - b.d).slice(0, 8);
+  actual = vistos.find(o => o.id === selId) || vistos[0] || null;
+  const vivos = new Set();
+  for (const o of vistos) {
+    let b = marcos.get(o.id);
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.append(document.createElement('span')); marcos.set(o.id, b); $('cajas').append(b); }
+    vivos.add(o.id);
+    const izq = (o.x - z.x) / z.w, x = lado === 'user' ? 1 - izq - o.w / z.w : izq;
+    b.className = 'caja' + (o === actual ? ' sel' : '');
+    Object.assign(b.style, {left: x * 100 + '%', top: (o.y - z.y) / z.h * 100 + '%', width: o.w / z.w * 100 + '%', height: o.h / z.h * 100 + '%'});
+    b.style.setProperty('--c', NIV[o.nivel].color);
+    b.firstChild.textContent = o.nombre;
+    b.onclick = () => { selId = o.id; pintar(); };
+  }
+  for (const [id, b] of marcos) if (!vivos.has(id)) { b.remove(); marcos.delete(id); }
+  $('obj').textContent = actual ? `${actual.nombre} · ${Math.round(actual.score * 100)}%` : flujo ? 'Sin detección estable' : 'Apunta a un objeto';
+  $('dist').textContent = actual ? `Distancia aprox. ${actual.d.toFixed(1)} m` : '—';
+  $('analisis').textContent = actual ? `${actual.riesgo.analisis}${actual.nivel === 0 ? ' Esta es una propuesta del detector; no se genera alerta crítica hasta que un administrador o supervisor la confirme.' : ''}${Object.prototype.hasOwnProperty.call(T, actual.clase) ? '' : ' La distancia de esta categoría no tiene una escala conocida y es especialmente aproximada.'}` : 'Si la IA aún carga o no reconoce el objeto, puedes enviar un reporte manual y describirlo.';
+  $('niv').hidden = !actual;
+  if (actual) { $('niv').textContent = NIV[actual.nivel].nombre; $('niv').style.setProperty('--c', NIV[actual.nivel].color); }
+  $('calibrar').disabled = !actual;
+  actualizarBotonReporte();
+  const critico = vistos.find(o => o.nivel === 0);
+  $('escaner').classList.toggle('peligro', !!critico);
+  for (const objeto of vistos) automatico(objeto);
+  if (critico) alertarRevision(critico);
+  else $('revision').hidden = true;
+}
+async function ciclo(){
+  const v = $('video'); let espera = 300;
+  if (flujo && detector && v.readyState >= 2 && !document.hidden && !$('escaner').hidden) {
+    const inicio = performance.now(), origen = flujo, usado = detector;
+    try {
+      const z = recorte(), k = Math.min(1, 640 / Math.max(z.w, z.h));
+      lienzo.width = Math.round(z.w * k); lienzo.height = Math.round(z.h * k);
+      const ctx = lienzo.getContext('2d', {willReadFrequently: true});
+      ctx.drawImage(v, z.x, z.y, z.w, z.h, 0, 0, lienzo.width, lienzo.height);
+      const r = await usado(ctx.getImageData(0, 0, lienzo.width, lienzo.height));
+      if (origen === flujo) { seguir(DETECTION.mapPredictions(r, z, k)); pintar(); }
+      espera = Math.min(1400, Math.max(220, (performance.now() - inicio) * 1.15));
+    } catch (e) {
+      if (detector === usado) detector = null;
+      pistas = []; pintar(); $('estado').textContent = 'Recuperando el detector…';
+      try { detector = await prepararDetector(); $('estado').textContent = 'Escaneando.'; } catch (x) { $('estado').textContent = 'No se pudo cargar la IA visual. Revisa internet y vuelve a activar la cámara.'; $('iniciar').hidden = false; }
+    }
+  }
+  setTimeout(ciclo, espera);
+}
+function apagar(){ flujo?.getTracks().forEach(t => t.stop()); flujo = null; pistas = []; selId = null; if ($('video').videoWidth) pintar(); actualizarBotonReporte(); $('iniciar').hidden = false; }
+async function camara(){
+  if (abriendo) return;
+  abriendo = true; $('girar').disabled = true; apagar();
+  $('estado').textContent = 'Abriendo la cámara…';
+  const detectorListo = (detector ? Promise.resolve(detector) : prepararDetector()).catch(error => { console.warn('ExceptionOps scanner model load failed', error); return null; });
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('camera_unavailable');
+    const video = {width: {ideal: 640, max: 960}, height: {ideal: 480, max: 720}, frameRate: {ideal: 24, max: 30}, ...(camaraId ? {deviceId: {exact: camaraId}} : {facingMode: {ideal: lado}})};
+    const nuevo = await navigator.mediaDevices.getUserMedia({audio: false, video});
+    if ($('escaner').hidden) nuevo.getTracks().forEach(t => t.stop());
+    else {
+      const v = $('video'); v.srcObject = nuevo; v.classList.toggle('espejo', lado === 'user'); v.addEventListener('loadeddata', actualizarBotonReporte, {once:true}); await v.play(); flujo = nuevo; actualizarBotonReporte();
+      $('iniciar').hidden = true; despierto();
+      nuevo.getVideoTracks().forEach(track => track.addEventListener('ended', () => { if (flujo === nuevo) { flujo = null; $('estado').textContent = 'La cámara se desconectó. Selecciona otra webcam.'; listarCamaras(); } }));
+      void listarCamaras();
+      $('girar').setAttribute('aria-label', 'Cambiar a cámara ' + (lado === 'user' ? 'trasera' : 'delantera'));
+      if (detector) $('estado').textContent = 'Cámara activa · detectando personas y objetos.';
+      else {
+        $('estado').textContent = 'Cámara activa · preparando el detector…';
+        detectorListo.then(model => { if (flujo === nuevo) $('estado').textContent = model ? 'Cámara activa · detectando personas y objetos.' : 'Cámara activa · no se pudo cargar la IA. Revisa internet y vuelve a intentarlo.'; });
+      }
+    }
+  } catch (e) {
+    $('iniciar').hidden = false;
+    $('estado').textContent = e?.name === 'NotAllowedError' ? 'Permite el acceso a la cámara en el navegador y vuelve a intentarlo.' : e?.name === 'NotFoundError' ? 'No se encontró una cámara conectada.' : !flujo ? 'No se abrió la cámara. Usa HTTPS o localhost y comprueba los permisos del navegador.' : 'El detector no cargó. Revisa tu internet y toca Activar cámara.';
+  }
+  abriendo = false; $('girar').disabled = false;
+}
+async function despierto(){ try { await navigator.wakeLock?.request('screen'); } catch (e) {} }
+async function listarCamaras(){
+  const select = $('camaraLista');
+  if (!select || !navigator.mediaDevices?.enumerateDevices) return;
+  try {
+    const cameras = (await navigator.mediaDevices.enumerateDevices()).filter(device => device.kind === 'videoinput');
+    select.replaceChildren(new Option('Cámara predeterminada', ''), ...cameras.map((camera, index) => new Option(camera.label || `Cámara ${index + 1}`, camera.deviceId)));
+    if (cameras.some(camera => camera.deviceId === camaraId)) select.value = camaraId;
+    else { camaraId = ''; select.value = ''; }
+    $('camaraEstado').textContent = cameras.length ? `${cameras.length} cámara${cameras.length === 1 ? '' : 's'} detectada${cameras.length === 1 ? '' : 's'}` : 'No se encontró una cámara.';
+  } catch { $('camaraEstado').textContent = 'No se pudo consultar las cámaras.'; }
+}
+if (navigator.mediaDevices?.addEventListener) navigator.mediaDevices.addEventListener('devicechange', async () => {
+  const selected = camaraId;
+  await listarCamaras();
+  if (selected && !camaraId && flujo) { $('estado').textContent = 'La webcam se desconectó. Cambiando a una cámara disponible…'; camara(); }
+});
+if ($('camaraLista')) $('camaraLista').onchange = () => { camaraId = $('camaraLista').value; camara(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && flujo) despierto(); });
+$('iniciar').onclick = camara;
+$('girar').onclick = () => { camaraId = ''; lado = lado === 'user' ? 'environment' : 'user'; camara(); };
+$('calibrar').onclick = () => { if (!actual) return; selId = actual.id; cal = Math.min(4, Math.max(.25, cal / actual.d)); guardar('eops-cal2', cal); pintar(); $('envio').textContent = 'Distancia ajustada.'; };
+
+/* ───────── Alertas y envío automático ───────── */
+let alertas = recordar('eops-review-alerts', true), auto = recordar('eops-auto-report', true), audio = null, ultimaAlerta = 0, ultimoAuto = 0;
+const automaticosReportados = new Set(), reportesLaptop = new Map();
+const reintentosReporte = [2500, 5000, 10000, 20000, 30000];
+const robotEscaner = new URLSearchParams(location.search).get('robot') || '';
+const envioDirectoAlDashboard = () => location.hash === '#laptop' || location.hash === '#android';
+const claveHistorial = `eops-scan-reports-v1:${robotEscaner}`;
+function cargarHistorialReportes(){
+  const limite = Date.now() - 120000;
+  return (recordar(claveHistorial, []) || []).filter(item => item && Number(item.reportedAt) >= limite).slice(-60);
+}
+function historialConPendientes(){
+  const laptop = [...reportesLaptop.values()].map(item => item.report.detectionMetadata).filter(Boolean).map(item => ({...item,category:item.visualCategory,reportedAt:Date.now()}));
+  const mobile = cola.map(item => item.detectionMetadata).filter(Boolean);
+  return [...cargarHistorialReportes(), ...laptop, ...mobile.map(item => ({...item,category:item.visualCategory,reportedAt:Date.now()}))];
+}
+function datosDeteccion(o){
+  if (o.manual) return null;
+  const v = $('video'), width = v.videoWidth, height = v.videoHeight;
+  return {
+    detectionId:o.detectionId, classLabel:o.classLabel, visualCategory:o.category,
+    confidence:o.score, bbox:DETECTION.normalizeBox(o,width,height),
+    frame:{width,height}, detectedAt:new Date(o.detectedAt || Date.now()).toISOString(),
+    distance:{estimatedMeters:Number(o.d),isEstimate:true,method:'monocular-apparent-size-approximation'}
+  };
+}
+function recordarReporte(metadata){
+  if (!metadata?.detectionId || !metadata?.bbox || !metadata?.visualCategory) return;
+  const record = {detectionId:metadata.detectionId,classLabel:metadata.classLabel,category:metadata.visualCategory,bbox:metadata.bbox,reportedAt:Date.now()};
+  const history = cargarHistorialReportes(); history.push(record); guardar(claveHistorial,history.slice(-60));
+}
+function alertarRevision(propuesta){
+  $('revisionTexto').textContent = `El detector propuso riesgo crítico (${propuesta.classLabel}, ${Math.round(propuesta.score * 100)}% de confianza). ${auto ? 'Se enviará al dashboard para revisión.' : 'Envío automático pausado: pulsa Reportar excepción para enviarla.'} No se confirma automáticamente.`;
+  $('revision').hidden = false;
+  if (!alertas || Date.now() - ultimaAlerta < 5000) return;
+  ultimaAlerta = Date.now(); navigator.vibrate?.([90, 70, 90]);
+  if (audio) { const tono = audio.createOscillator(), g = audio.createGain(); tono.frequency.value = 560; g.gain.value = .06; tono.connect(g).connect(audio.destination); tono.start(); tono.stop(audio.currentTime + .12); }
+}
+function automatico(o){
+  if (!auto || automaticosReportados.has(o.id) || Date.now() - ultimoAuto < 2500) return;
+  // Every category and risk level is eligible, including people; require a
+  // stable track and stronger confidence than visual/manual selection.
+  if (o.hits < 3 || o.score < 0.55) return;
+  if (DETECTION.hasRecentDuplicate(historialConPendientes(),{detectionId:o.detectionId,category:o.category,bbox:datosDeteccion(o).bbox},Date.now())) return;
+  if (!envioDirectoAlDashboard() && !vinculado) return;
+  if ((envioDirectoAlDashboard() && reportesLaptop.size >= 8) || (!envioDirectoAlDashboard() && cola.length >= 10)) {
+    $('envio').textContent = 'Cola de reportes llena. Esperando confirmación para continuar.'; return;
+  }
+  automaticosReportados.add(o.id); ultimoAuto = Date.now(); reportar(o, true);
+}
+function actualizarControles(){
+  $('auto').setAttribute('aria-pressed', String(auto)); $('auto').textContent = auto ? 'Envío automático: activo' : 'Envío automático: pausado';
+  $('alertas').setAttribute('aria-pressed', String(alertas)); $('alertas').textContent = alertas ? 'Avisos de revisión: activos' : 'Avisos de revisión: desactivados';
+}
+actualizarControles();
+$('alertas').onclick = () => {
+  try { audio ??= new AudioContext(); void audio.resume().catch(() => {}); } catch (e) {}
+  alertas = !alertas; $('alertas').setAttribute('aria-pressed', alertas); guardar('eops-review-alerts', alertas);
+  if (alertas) ultimaAlerta = 0;
+  actualizarControles(); $('envio').textContent = alertas ? 'Aviso sonoro y vibración activos para propuestas críticas; la revisión visual siempre se muestra.' : 'Avisos sonoros silenciados; la revisión visual seguirá visible.';
+};
+ $('auto').onclick = () => { auto = !auto; guardar('eops-auto-report', auto); actualizarControles(); $('envio').textContent = auto ? 'Se reportarán automáticamente todas las categorías y niveles de riesgo con detección estable.' : 'Envío automático pausado. Puedes reportar manualmente.'; };
+
+/* ───────── Celular: vinculación y envío confirmado ───────── */
+let peer = null, conexion = null, vinculado = false, codigoCel = '', ficha = recordar('eops-mobile-pair', null), reintento, plazo, cola = [];
+const decir = t => $('enlace').textContent = t;
+function soltar(){ clearTimeout(reintento); clearTimeout(plazo); const p = peer; peer = null; conexion = null; vinculado = false; p?.destroy(); }
+function falloCodigo(texto){ soltar(); $('bVincular').disabled = false; decir(texto); }
+async function conectar(){
+  soltar();
+  try { await cargarPeer(); } catch (error) { falloCodigo(error.message || 'No se pudo cargar la conexión.'); return; }
+  if (!window.Peer) { decir('No cargó la conexión. Recarga la página.'); return; }
+  const p = peer = new Peer(OPC());
+  const caido = () => {
+    if (peer !== p) return;
+    if (!ficha) return falloCodigo('No se pudo vincular. Revisa el código y tu internet.');
+    soltar(); decir('Conexión perdida. Reconectando…'); reintento = setTimeout(conectar, 3000);
+  };
+  plazo = setTimeout(caido, 12000);
+  p.on('error', e => { if (peer !== p) return; if (e.type === 'peer-unavailable' && !ficha) falloCodigo('No se pudo encontrar la laptop. Comprueba el código y que el panel siga abierto.'); else caido(); });
+  p.on('open', () => {
+    if (peer !== p) return;
+    if (!ficha?.peerId) return falloCodigo('Vuelve a escribir el código de la laptop.');
+    const c = conexion = p.connect(ficha.peerId, {reliable: true});
+    c.on('open', () => c.send({tipo: 'hola', pairingId:ficha.pairingId, mobileToken:ficha.mobileToken}));
+    c.on('close', caido);
+    c.on('data', m => {
+      if (peer !== p || !m) return;
+      if (m.tipo === 'ok') { clearTimeout(plazo); ficha = {...ficha, robotId:m.robotId || ficha.robotId}; guardar('eops-mobile-pair', ficha); vinculado = true; $('bVincular').disabled = false; decir('Laptop vinculada.'); despachar(true); }
+      if (m.tipo === 'no') { ficha = null; guardar('eops-mobile-pair', null); falloCodigo('La sesión ya no está activa. Pide otro código en la laptop.'); }
+      if (m.tipo === 'recibido') { const recibido = cola.find(x => x.id === m.id); if (recibido) recordarReporte(recibido.detectionMetadata); const antes = cola.length; cola = cola.filter(x => x.id !== m.id); if (antes !== cola.length) $('envio').textContent = cola.length ? 'Pendientes: ' + cola.length : 'Recibida en la laptop ✓'; }
+    });
+  });
+}
+$('entrada').oninput = e => e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+$('vincular').onsubmit = e => {
+  e.preventDefault();
+  codigoCel = $('entrada').value;
+  if (!/^\d{6}$/.test(codigoCel)) return decir('El código tiene 6 números.');
+  ficha = null; cola = []; $('bVincular').disabled = true; decir('Verificando código…');
+  pairingApi('claim',{code:codigoCel}).then(result => {
+    ficha = {pairingId:result.pairingId, peerId:result.peerId, mobileToken:result.mobileToken, robotId:result.robotId};
+    guardar('eops-mobile-pair', ficha); decir('Código aceptado. Conectando a la laptop…'); conectar();
+  }).catch(error => { $('bVincular').disabled = false; decir(error.message || 'No se pudo verificar el código.'); });
+};
+function captura(o){
+  const v = $('video'), z = recorte(), k = 640 / Math.max(z.w, z.h), c = document.createElement('canvas');
+  c.width = Math.round(z.w * k); c.height = Math.round(z.h * k);
+  const g = c.getContext('2d'); g.drawImage(v, z.x, z.y, z.w, z.h, 0, 0, c.width, c.height);
+  if (!o.manual) { g.strokeStyle = NIV[o.nivel].color; g.lineWidth = 3; g.strokeRect((o.x - z.x) * k, (o.y - z.y) * k, o.w * k, o.h * k); }
+  return c.toDataURL('image/jpeg', .68);
+}
+function reporteManual(){
+  const descripcion = $('manualDetalle').value.trim();
+  return {
+    id: 'manual-' + crypto.randomUUID(), manual:true, category:'Objeto', classLabel:'Reporte manual',
+    nivel:2, d:0, score:0, x:0, y:0, w:0, h:0,
+    riesgo:{prioridad:'Low',nombre:'Reporte manual',analisis:descripcion
+      ? `Reporte manual del operador: ${descripcion}. La IA no clasificó el objeto y no se estimó la distancia.`
+      : 'Reporte manual del operador desde la cámara. La IA no clasificó el objeto y no se estimó la distancia.'},
+  };
+}
+function reportar(o, esAutomatico = false){
+  if (!esAutomatico) automaticosReportados.add(o.id);
+  if (esAutomatico && DETECTION.hasRecentDuplicate(historialConPendientes(),{detectionId:o.detectionId,category:o.category,bbox:datosDeteccion(o).bbox},Date.now())) return;
+  if (envioDirectoAlDashboard()) {
+    const appWindow = window.parent !== window ? window.parent : null;
+    if (!appWindow) { $('envio').textContent = 'Abre el escáner desde ExceptionOps para guardar la excepción.'; return; }
+    const report = {id:crypto.randomUUID(),objeto:o.category,clase:o.classLabel,nivel:o.nivel,prioridad:o.riesgo.prioridad,riesgo:o.riesgo.nombre,analisis:o.riesgo.analisis,confianza:o.score,distancia:Number(o.d),ts:Date.now(),robotId:robotEscaner,foto:captura(o),detectionMetadata:datosDeteccion(o)};
+    const pending = {report, esAutomatico, intentos:0, siguiente:0};
+    reportesLaptop.set(report.id, pending); transmitirReporteLaptop(pending);
+    return;
+  }
+  if (!ficha || (!vinculado && !ficha.mobileToken)) { $('envio').textContent = 'Primero vincula la laptop.'; return; }
+  if (cola.length >= 10) { $('envio').textContent = 'Hay 10 pendientes. Espera a que vuelva la conexión.'; return; }
+  cola.push({id: Date.now() + '-' + azar(), objeto:o.category, clase:o.classLabel, nivel:o.nivel, prioridad:o.riesgo.prioridad, riesgo:o.riesgo.nombre, analisis:o.riesgo.analisis, confianza:o.score, distancia: Math.max(0, Number(o.d) || 0), ts: Date.now(), foto: captura(o), detectionMetadata:datosDeteccion(o), ultimo: 0});
+  despachar(true);
+}
+function transmitirReporteLaptop(pending){
+  const appWindow = window.parent !== window ? window.parent : null;
+  if (!appWindow) { reportesLaptop.delete(pending.report.id); $('envio').textContent = 'No se encuentra el dashboard para recibir el reporte.'; return; }
+  try { appWindow.postMessage({source:'exceptionops-scanner',type:'report',report:pending.report},location.origin); }
+  catch { $('envio').textContent = 'No se pudo contactar el dashboard. Reintentando…'; }
+  pending.intentos++;
+  pending.siguiente = Date.now() + reintentosReporte[Math.min(pending.intentos - 1, reintentosReporte.length - 1)];
+  $('envio').textContent = pending.esAutomatico ? 'Detección reportada; guardando automáticamente…' : 'Enviando excepción al dashboard…';
+}
+setInterval(() => {
+  for (const [id, pending] of reportesLaptop) {
+    if (Date.now() < pending.siguiente) continue;
+    if (pending.intentos >= reintentosReporte.length) {
+      // Keep the same report/IDs and retry at the capped interval. The RPC is
+      // idempotent on those IDs, and the record can recover after a server fix.
+      pending.siguiente = Date.now() + reintentosReporte[reintentosReporte.length - 1];
+    }
+    transmitirReporteLaptop(pending);
+  }
+}, 1000);
+function despachar(ya){
+  if (!cola.length) return;
+  if (!vinculado || !conexion?.open) { $('envio').textContent = 'Pendientes: ' + cola.length + '. Se enviarán al reconectar.'; return; }
+  for (const x of cola) if (ya || Date.now() - x.ultimo > 5000) { x.ultimo = Date.now(); const {ultimo, ...item} = x; conexion.send({tipo: 'excepcion', item}); }
+  $('envio').textContent = 'Enviando… esperando confirmación.';
+}
+setInterval(() => despachar(false), 2000);
+$('reportar').onclick = () => {
+  if (actual) reportar(actual);
+  else if (flujo && $('video').readyState >= 2) reportar(reporteManual());
+};
+$('verIncidentes').onclick = () => {
+  const appWindow = window.parent !== window ? window.parent : null;
+  if (appWindow) appWindow.postMessage({source:'exceptionops-scanner',type:'open-incidents'},location.origin);
+};
+
+/* ───────── Laptop: códigos, recepción y lista ───────── */
+let datos = recordar('eops-datos2', []), elegido = null, base = null;
+let sesion = (() => { try { return JSON.parse(sessionStorage.getItem('eops-sesion')); } catch (e) { return null; } })();
+const guardarSesion = () => { try { sessionStorage.setItem('eops-sesion', JSON.stringify(sesion)); } catch (e) {} };
+const estadoPanel = t => $('conex').textContent = t;
+let activa = null;
+let solicitudPairing = '';
+function solicitarCodigo(){
+  const appWindow = window.opener && !window.opener.closed ? window.opener : (window.parent !== window ? window.parent : null);
+  if (!appWindow) { estadoPanel('Abre este panel desde Robot Fleet para crear un código seguro.'); return; }
+  solicitudPairing = crypto.randomUUID();
+  $('pedir').disabled = true; $('pedir').textContent = 'Generando código…'; estadoPanel('Solicitando código seguro…');
+  try { appWindow.postMessage({source:'exceptionops-scanner',type:'pairing-create',requestId:solicitudPairing},location.origin); }
+  catch { solicitudPairing = ''; $('pedir').disabled = false; estadoPanel('No se pudo contactar ExceptionOps. Cierra y vuelve a abrir el escáner.'); }
+}
+addEventListener('message', event => {
+  const appWindow = window.opener && !window.opener.closed ? window.opener : (window.parent !== window ? window.parent : null);
+  if (event.origin !== location.origin || event.source !== appWindow || event.data?.source !== 'exceptionops-app' || event.data?.type !== 'pairing-result' || event.data?.requestId !== solicitudPairing) return;
+  solicitudPairing = ''; $('pedir').disabled = false; $('pedir').textContent = 'Solicitar código';
+  if (!event.data.ok) { estadoPanel(event.data.error || 'No se pudo crear el código.'); return; }
+  apiConfig = event.data.config;
+  sesion = {...event.data.pairing, ficha:null, robotId:event.data.robotId}; guardarSesion();
+  $('codigo').textContent = sesion.code; $('aviso').hidden = false; $('enlaceCelular').textContent = '';
+  estadoPanel('Esperando celular…'); reloj(); abrirBase();
+});
+async function abrirBase(){
+  base?.destroy(); activa = null;
+  if (!sesion?.peerId || !sesion?.desktopToken) return;
+  try { await cargarPeer(); } catch { estadoPanel('El código está listo, pero no se pudo cargar el canal de conexión. Revisa internet e inténtalo otra vez.'); return; }
+  if (!window.Peer) { estadoPanel('No cargó la conexión. Recarga la página.'); return; }
+  const mia = sesion, p = base = new Peer(mia.peerId, OPC());
+  p.on('open', () => { if (base !== p) return; estadoPanel(mia.mobileToken ? 'Esperando que el celular reconecte.' : 'Esperando celular…'); if (!mia.mobileToken) $('aviso').hidden = false; });
+  p.on('disconnected', () => setTimeout(() => { if (base === p && !p.destroyed) p.reconnect(); }, 3000));
+  p.on('error', e => { if (base !== p) return; if (e.type === 'unavailable-id') { estadoPanel('No se pudo reservar el canal seguro. Solicita otro código.'); $('aviso').hidden = true; } else if (!activa) estadoPanel('Problema de conexión. Revisa internet y vuelve a intentarlo.'); });
+  p.on('connection', c => {
+    let autorizado = false, verificando = false;
+    c.on('data', m => {
+      if (base !== p || !m) return;
+      if (m.tipo === 'hola' && !autorizado && !verificando) {
+        verificando = true;
+        pairingApi('verify',{pairingId:mia.pairingId,desktopToken:mia.desktopToken,mobileToken:m.mobileToken || ''}).then(result => {
+          if (base !== p || !c.open || result.robotId !== mia.robotId) throw new Error('Sesión no válida.');
+          mia.mobileToken = m.mobileToken; guardarSesion(); autorizado = true;
+          if (activa && activa !== c) activa.close(); activa = c;
+          c.send({tipo:'ok',robotId:mia.robotId}); $('aviso').hidden = true; estadoPanel('Celular conectado.');
+        }).catch(() => { if (c.open) { c.send({tipo:'no'}); setTimeout(() => c.close(), 300); } });
+      } else if (m.tipo === 'excepcion' && autorizado && c === activa) recibir(m.item, c);
+    });
+    c.on('close', () => { if (activa === c) { activa = null; estadoPanel('Celular desconectado.'); } });
+  });
+}
+function recibir(x, c){
+  if (!x || typeof x.id !== 'string' || ![0,1,2].includes(x.nivel)) return;
+  if (datos.some(d => d.id === x.id)) { c.send({tipo: 'recibido', id: x.id}); return; }
+  const appWindow = window.opener && !window.opener.closed ? window.opener : (window.parent !== window ? window.parent : null);
+  if (appWindow) {
+    appWindow.postMessage({source:'exceptionops-scanner', type:'report', report:{id:x.id,objeto:x.objeto,clase:x.clase,nivel:x.nivel,prioridad:x.prioridad,riesgo:x.riesgo,analisis:x.analisis,confianza:x.confianza,distancia:Number(x.distancia),ts:Number(x.ts),robotId:new URLSearchParams(location.search).get('robot') || '',foto:typeof x.foto==='string'&&x.foto.length<1_000_000?x.foto:'',detectionMetadata:x.detectionMetadata}}, location.origin);
+    return;
+  }
+  if (!datos.some(d => d.id === x.id)) {
+    const foto = typeof x.foto === 'string' && x.foto.startsWith('data:image/jpeg;base64,') && x.foto.length < 200000 ? x.foto : '';
+    datos = [{id: x.id.slice(0, 40), objeto: x.objeto === 'Persona' ? 'Persona' : 'Objeto', nivel: x.nivel, ts: Number(x.ts) || Date.now(), foto, resuelta: false}, ...datos].slice(0, 40);
+    elegido = datos[0].id; persistir(); lista();
+  }
+  c.send({tipo: 'recibido', id: x.id});
+}
+addEventListener('message', event => {
+  const appWindow = window.opener && !window.opener.closed ? window.opener : (window.parent !== window ? window.parent : null);
+  if (event.origin !== location.origin || event.source !== appWindow || event.data?.source !== 'exceptionops-app' || event.data?.type !== 'report-ack') return;
+  if (typeof event.data.id === 'string') {
+    if (event.data.ok === true && reportesLaptop.has(event.data.id)) {
+      const pending = reportesLaptop.get(event.data.id); reportesLaptop.delete(event.data.id);
+      recordarReporte(pending.report.detectionMetadata);
+      $('envio').textContent = pending.esAutomatico ? 'Reporte automático guardado en Incidents ✓' : 'Excepción guardada en el dashboard ✓';
+      if (activa?.open) activa.send({tipo:'recibido',id:event.data.id});
+    } else if (event.data.ok === false && reportesLaptop.has(event.data.id)) {
+      const pending = reportesLaptop.get(event.data.id);
+      pending.siguiente = Date.now() + reintentosReporte[reintentosReporte.length - 1];
+      $('envio').textContent = 'No se guardó la excepción: ' + String(event.data.error || 'revisa la conexión y vuelve a reportar.').slice(0, 240) + ' Se volverá a intentar automáticamente.';
+    }
+  }
+});
+function persistir(){ while (!guardar('eops-datos2', datos)) { const con = [...datos].reverse().find(d => d.foto); if (!con) break; con.foto = ''; } }
+function lista(){
+  $('vacio').hidden = datos.length > 0;
+  [0,1,2].forEach(i => $('n' + i).textContent = datos.filter(d => d.nivel === i && !d.resuelta).length);
+  if (!datos.some(d => d.id === elegido)) elegido = datos[0]?.id ?? null;
+  $('lista').replaceChildren(...datos.map(d => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', d.id === elegido); b.style.setProperty('--c', d.resuelta ? '#35f0a5' : NIV[d.nivel].color);
+    const img = document.createElement('img'); img.alt = ''; if (d.foto) img.src = d.foto;
+    const t = document.createElement('span'); t.textContent = d.objeto; const h = document.createElement('small'); h.textContent = new Date(d.ts).toLocaleTimeString('es'); t.append(h);
+    const e = document.createElement('em'); e.textContent = d.resuelta ? 'Resuelta' : NIV[d.nivel].nombre;
+    b.append(img, t, e); b.onclick = () => { elegido = d.id; lista(); };
+    return b;
+  }));
+  const d = datos.find(y => y.id === elegido);
+  $('detalle').hidden = !d;
+  if (!d) return;
+  $('foto').hidden = !d.foto; if (d.foto) $('foto').src = d.foto;
+  $('dTit').textContent = d.objeto; $('dInfo').textContent = NIV[d.nivel].rango + ' · ' + new Date(d.ts).toLocaleTimeString('es');
+  $('dNiv').textContent = d.resuelta ? 'Resuelta' : NIV[d.nivel].nombre; $('dNiv').style.setProperty('--c', d.resuelta ? '#35f0a5' : NIV[d.nivel].color);
+  $('resolver').disabled = d.resuelta;
+}
+$('resolver').onclick = () => { const d = datos.find(y => y.id === elegido); if (d) { d.resuelta = true; persistir(); lista(); } };
+$('borrar').onclick = () => { datos = datos.filter(y => y.id !== elegido); persistir(); lista(); };
+$('pedir').onclick = solicitarCodigo;
+$('cerrar').onclick = () => $('aviso').hidden = true;
+$('verCodigo').onclick = () => $('aviso').hidden = false;
+$('compartir').onclick = async () => {
+  const mobile = new URL(location.href); mobile.hash = '#escaner';
+  mobile.searchParams.set('supabaseUrl',apiConfig.supabaseUrl);
+  mobile.searchParams.set('supabaseAnonKey',apiConfig.supabaseAnonKey);
+  try { await navigator.clipboard.writeText(mobile.href); $('enlaceCelular').textContent = 'Enlace copiado. Ábrelo en el celular.'; }
+  catch { $('enlaceCelular').textContent = mobile.href; }
+};
+function reloj(){
+  const falta = Math.ceil((recordar('eops-espera', 0) - Date.now()) / 1000);
+  if (!solicitudPairing) {
+    $('pedir').disabled = falta > 0;
+    $('pedir').textContent = falta > 0 ? 'Nuevo código en ' + Math.min(falta, 10) + ' s' : 'Solicitar código';
+  }
+  $('verCodigo').hidden = !sesion || (!!sesion.mobileToken && Date.now() >= Date.parse(sesion.expiresAt));
+  if (!sesion || sesion.mobileToken) return;
+  const resta = Math.round((Date.parse(sesion.expiresAt) - Date.now()) / 1000);
+  if (resta > 0) $('vence').textContent = 'Vence en ' + Math.floor(resta / 60) + ':' + String(resta % 60).padStart(2, '0');
+  else { sesion = null; guardarSesion(); base?.destroy(); base = null; $('aviso').hidden = true; estadoPanel('Código vencido. Pide otro.'); }
+}
+setInterval(reloj, 500);
+
+/* ───────── Vistas ───────── */
+let panelListo = false;
+function ver(panel){
+  const laptop = panel && location.hash === '#laptop';
+  const android = location.hash === '#android';
+  document.body.classList.toggle('laptop', laptop);
+  document.body.classList.toggle('android', android);
+  $('panel').hidden = !panel; $('escaner').hidden = panel && !laptop;
+  $('camaraSelectRow').hidden = !laptop;
+  $('reportar').textContent = laptop ? 'Reportar excepción al dashboard' : 'Reportar excepción';
+  if (panel) {
+    if (laptop) { if (!flujo) camara(); }
+    else apagar();
+    if (!laptop && !panelListo) { panelListo = true; solicitarCodigo(); }
+  } else if (!flujo) {
+    if (!android && ficha?.peerId && ficha?.mobileToken) { $('estado').textContent = 'Reconectando con la laptop…'; conectar(); }
+    else { if (android) lado = 'environment'; camara(); }
+  }
+}
+/* la computadora recibe; el celular o la tablet escanea (se puede forzar con #panel o #escaner) */
+const esComputadora = () => location.hash === '#panel' || location.hash === '#laptop' || (location.hash !== '#escaner' && location.hash !== '#android' && matchMedia('(pointer: fine)').matches && Math.min(screen.width, screen.height) >= 600);
+addEventListener('hashchange', () => ver(esComputadora()));
+lista(); reloj(); ciclo(); ver(esComputadora()); document.documentElement.dataset.scannerReady = 'true';
+</script>
+</body>
+</html>

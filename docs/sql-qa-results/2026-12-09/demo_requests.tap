@@ -1,0 +1,9 @@
+1..8
+ok 1 - demo requests table exists
+ok 2 - RLS is enabled
+ok 3 - anonymous role cannot read submitted addresses
+ok 4 - authenticated role cannot read submitted addresses
+ok 5 - anonymous role can submit only the email column
+ok 6 - anonymous role cannot set generated identifiers
+ok 7 - email submission policy is present for anonymous requests
+ok 8 - one request per email and UTC day is enforced by a unique index

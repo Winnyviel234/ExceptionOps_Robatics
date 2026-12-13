@@ -1,0 +1,64 @@
+@import '@ionic/angular/css/core.css';
+@import '@ionic/angular/css/normalize.css';
+@import '@ionic/angular/css/structure.css';
+@import '@ionic/angular/css/typography.css';
+
+:root {
+  color-scheme: dark;
+  --bg: #03060c;
+  --panel: rgba(8, 14, 24, 0.78);
+  --line: rgba(168, 214, 255, 0.22);
+  --cyan: #7ee9ff;
+  --blue: #4c8dff;
+  --violet: #9eb6ff;
+  --magenta: #7ee9ff;
+  --green: #3ee0a8;
+  --red: #ff6b80;
+  --amber: #f0b429;
+  --purple: #a9c4ff;
+  --text: #e8f1fb;
+  --muted: #8ea3bd;
+  --display: "Sora", "Segoe UI", sans-serif;
+  --sans: "IBM Plex Sans", "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  font-family: var(--sans);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(rgba(140, 190, 230, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(140, 190, 230, 0.035) 1px, transparent 1px),
+    radial-gradient(1100px 620px at 8% -10%, rgba(40, 120, 190, 0.18), transparent 58%),
+    radial-gradient(820px 480px at 100% 0%, rgba(20, 70, 130, 0.16), transparent 54%),
+    radial-gradient(700px 420px at 70% 110%, rgba(80, 180, 210, 0.08), transparent 50%);
+  background-size: 72px 72px, 72px 72px, auto, auto, auto;
+  background-attachment: fixed;
+}
+
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+::selection { background: rgba(58, 215, 255, 0.28); color: #fff; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(58, 215, 255, 0.35);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* Ionic's structure stylesheet locks the body for ion-content. The main app routes use document scrolling. */
+html { height: auto; min-height: 100%; overflow-y: auto; }
+body { position: relative; height: auto; min-height: 100vh; max-height: none; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: auto; transform: none; }
+eo-root { display: block; min-height: 100vh; }

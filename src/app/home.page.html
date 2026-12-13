@@ -1,0 +1,133 @@
+<div class="home-viewport">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14d8ff"/><stop offset="1" stop-color="#8b3dff"/></linearGradient></defs>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 3l9 8.5V21h-6v-6H9v6H3z" fill="currentColor"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z" fill="currentColor"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7zM3.8 7.2 12 12l8.2-4.8M12 12v9.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M4.5 7.5h15M4.5 16.5h15"/></g></symbol>
+    <symbol id="i-arm" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 56h30M16 56v-8h14v8M23 48V34l12-14"/><circle cx="23" cy="34" r="3"/><circle cx="37" cy="18" r="6"/><circle cx="37" cy="18" r="2"/><path d="M43 14l7-4M43 21l8 1M44 26l-1 8"/></g></symbol>
+    <symbol id="i-shield" viewBox="0 0 64 64"><path d="M32 5 8 14v17c0 15 10 24 24 29 14-5 24-14 24-29V14z" fill="none" stroke="url(#g)" stroke-width="4" stroke-linejoin="round"/><path d="m21 32 8 8 15-16" fill="none" stroke="#14d8ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-fleet" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="24" y="4" width="16" height="12" rx="3"/><rect x="4" y="30" width="16" height="12" rx="3"/><rect x="44" y="30" width="16" height="12" rx="3"/><rect x="24" y="30" width="16" height="12" rx="3"/><path d="M32 16v14M32 23H12v7M32 23h20v7M12 42v8h40v-8M32 42v8"/><circle cx="29" cy="10" r="1.2"/><circle cx="35" cy="10" r="1.2"/></g></symbol>
+  </svg>
+
+  <main class="page" [class.swap]="swap">
+    <header class="top">
+      <a class="brand" href="#home" (click)="go('home',$event)" aria-label="ExceptionOps Robotics">
+        <svg viewBox="0 0 64 64" class="logo"><path d="M32 3 57 17v30L32 61 7 47V17z" fill="none" stroke="url(#g)" stroke-width="5" stroke-linejoin="round"/><path d="M43 22H25v20h18M25 32h13" fill="none" stroke="#14d8ff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="wm"><b>Exception<em>Ops</em></b><i>ROBOTICS</i></span>
+      </a>
+
+      <nav class="menu" aria-label="Principal">
+        <a class="pill" [class.active]="active==='home'" href="#home" (click)="go('home',$event)"><svg><use href="#i-home"/></svg>{{ t('nav_home') }}</a>
+
+        <div class="dd" [class.open]="open==='platform'">
+          <button type="button" class="pill" [class.active]="active==='platform'" (click)="toggle('platform',$event)" [attr.aria-expanded]="open==='platform'">{{ t('nav_platform') }} <svg class="chev"><use href="#i-chev"/></svg></button>
+          <ul><li><a href="#command-center" (click)="go('command-center',$event)">{{ t('cc') }}</a></li><li><a href="#fleet-map" (click)="go('fleet-map',$event)">{{ t('fm') }}</a></li><li><a href="#exceptions" (click)="go('exceptions',$event)">{{ t('ec') }}</a></li></ul>
+        </div>
+
+        <div class="dd" [class.open]="open==='capabilities'">
+          <button type="button" class="pill" [class.active]="active==='capabilities'" (click)="toggle('capabilities',$event)" [attr.aria-expanded]="open==='capabilities'">{{ t('nav_cap') }} <svg class="chev"><use href="#i-chev"/></svg></button>
+          <ul><li><a href="#cap-autonomous" (click)="go('cap-autonomous',$event)">{{ t('ao') }}</a></li><li><a href="#cap-exception" (click)="go('cap-exception',$event)">{{ t('ei') }}</a></li><li><a href="#cap-fleet" (click)="go('cap-fleet',$event)">{{ t('rf') }}</a></li></ul>
+        </div>
+
+        <a class="pill" [class.active]="active==='about'" href="#about" (click)="go('about',$event)">{{ t('nav_about') }}</a>
+      </nav>
+
+      <div class="right"><div class="dd lang" [class.open]="open==='lang'"><button type="button" class="langbtn" (click)="toggle('lang',$event)" aria-label="Language"><span class="globe"><svg><use href="#i-globe"/></svg></span><b>{{ code }}</b><svg class="chev"><use href="#i-chev"/></svg></button><ul role="listbox"><li class="hd">{{ t('lang_title') }}</li><li><button type="button" [class.sel]="lang==='en'" (click)="setLang('en')"><b>EN</b><span>English</span></button></li><li><button type="button" [class.sel]="lang==='es'" (click)="setLang('es')"><b>ES</b><span>Español</span></button></li><li><button type="button" [class.sel]="lang==='fr'" (click)="setLang('fr')"><b>FR</b><span>Français</span></button></li></ul></div>
+      <a class="cta-top" href="#platform" (click)="go('command-center',$event)">{{ t('cta') }} <svg><use href="#i-arrow"/></svg></a><button type="button" class="burger" [class.open]="menuOpen" (click)="toggleMenu($event)" [attr.aria-expanded]="menuOpen" aria-label="Menu"><i></i><i></i><i></i></button></div>
+    </header>
+    <div class="drawer-backdrop" [class.open]="menuOpen" (click)="closeMenu()"></div>
+    <aside class="drawer" [class.open]="menuOpen" aria-label="Menu"><a href="#home" (click)="go('home',$event)">{{ t('nav_home') }}</a><span class="d-head">{{ t('nav_platform') }}</span><a class="sub-link" href="#command-center" (click)="go('command-center',$event)">{{ t('cc') }}</a><a class="sub-link" href="#fleet-map" (click)="go('fleet-map',$event)">{{ t('fm') }}</a><a class="sub-link" href="#exceptions" (click)="go('exceptions',$event)">{{ t('ec') }}</a><span class="d-head">{{ t('nav_cap') }}</span><a class="sub-link" href="#cap-autonomous" (click)="go('cap-autonomous',$event)">{{ t('ao') }}</a><a class="sub-link" href="#cap-exception" (click)="go('cap-exception',$event)">{{ t('ei') }}</a><a class="sub-link" href="#cap-fleet" (click)="go('cap-fleet',$event)">{{ t('rf') }}</a><a href="#about" (click)="go('about',$event)">{{ t('nav_about') }}</a><a href="#contact" (click)="go('contact',$event)">{{ t('ft_contact') }}</a><a class="d-cta" href="#platform" (click)="go('command-center',$event)">{{ t('cta') }}</a></aside>
+<section class="home" id="home">
+    <div class="bg" role="img" aria-label="Robot humanoide sosteniendo un globo holográfico en una fábrica robótica"></div>
+    <div class="shade"></div>
+
+
+    <section class="hero">
+      <p class="eyebrow"><span class="slashes">///</span>{{ t('eyebrow') }}</p>
+      <h1><span class="l1">{{ t('h1a') }}</span><span class="l2">{{ t('h1b') }} <em>{{ t('h1c') }}</em></span></h1>
+      <p class="lead">{{ t('lead') }}</p>
+      <div class="btns">
+        <a class="btn primary" href="#platform" (click)="requestPrimary($event)"><svg><use href="#i-play"/></svg>{{ primaryLabel }} <svg><use href="#i-arrow"/></svg></a>
+        <a class="btn ghost" href="#capabilities" (click)="go('capabilities',$event)"><svg class="cube"><use href="#i-cube"/></svg>{{ t('explore_cap') }}</a>
+      </div>
+    </section>
+
+    <section class="cards">
+      <a class="card c1" href="#cap-autonomous" (click)="go('cap-autonomous',$event)">
+        <svg class="ico"><use href="#i-arm"/></svg>
+        <div><h3>{{ t('ao') }}</h3><p>{{ t('card1') }}</p></div>
+        <span class="go"><svg><use href="#i-arrow"/></svg></span>
+      </a>
+      <a class="card c2" href="#cap-exception" (click)="go('cap-exception',$event)">
+        <svg class="ico"><use href="#i-shield"/></svg>
+        <div><h3>{{ t('ei') }}</h3><p>{{ t('card2') }}</p></div>
+        <span class="go"><svg><use href="#i-arrow"/></svg></span>
+      </a>
+      <a class="card c3" href="#cap-fleet" (click)="go('cap-fleet',$event)">
+        <svg class="ico"><use href="#i-fleet"/></svg>
+        <div><h3>{{ t('rf') }}</h3><p>{{ t('card3') }}</p></div>
+        <span class="go"><svg><use href="#i-arrow"/></svg></span>
+      </a>
+    </section>
+
+    <footer class="tag"><span class="sl">///</span>{{ tagline }}<span class="sl r">\\\</span></footer>
+    </section>
+
+    <section class="sec" id="platform"><div class="wrap">
+      <p class="eyebrow"><span class="slashes">///</span>{{ t('plat_eb') }}</p>
+      <h2>{{ t('plat_h2') }}</h2>
+      <p class="sub">{{ t('plat_sub') }}</p>
+      <ol class="steps">
+        <li><b>1</b><h3>{{ t('s1') }}</h3><p>{{ t('s1p') }}</p></li>
+        <li><b>2</b><h3>{{ t('s2') }}</h3><p>{{ t('s2p') }}</p></li>
+        <li><b>3</b><h3>{{ t('s3') }}</h3><p>{{ t('s3p') }}</p></li>
+      </ol>
+      <div class="panels">
+        <article class="panel" id="command-center"><h3>{{ t('cc') }}</h3><p>{{ t('ccp') }}</p><ul class="chips"><li>{{ t('ch1') }}</li><li>{{ t('ch2') }}</li><li>{{ t('ch3') }}</li></ul></article>
+        <article class="panel" id="fleet-map"><h3>{{ t('fm') }}</h3><p>{{ t('fmp') }}</p><ul class="chips"><li>{{ t('ch4') }}</li><li>{{ t('ch5') }}</li><li>{{ t('ch6') }}</li></ul></article>
+        <article class="panel" id="exceptions"><h3>{{ t('ec') }}</h3><p>{{ t('ecp') }}</p>
+          <ul class="feed"><li *ngFor="let e of feed" [ngClass]="e.level"><time>{{ e.time }}</time><span>{{ t('ev' + e.i) }}</span></li></ul>
+          <button type="button" class="btn ghost small" (click)="simulate()">{{ t('sim') }}</button></article>
+      </div>
+    </div></section>
+
+    <section class="stats" aria-label="Live fleet metrics">
+      <div><strong>{{ stats.robots }}</strong><span>{{ t('st1') }}</span></div>
+      <div><strong>{{ stats.exceptions }}</strong><span>{{ t('st2') }}</span></div>
+      <div><strong>{{ stats.response }}s</strong><span>{{ t('st3') }}</span></div>
+      <div><strong>{{ stats.uptime }}%</strong><span>{{ t('st4') }}</span></div>
+    </section>
+
+    <section class="sec" id="capabilities"><div class="wrap">
+      <p class="eyebrow"><span class="slashes">///</span>{{ t('cap_eb') }}</p>
+      <h2>{{ t('cap_h2') }}</h2>
+      <div class="caps">
+        <article class="panel" id="cap-autonomous"><svg class="ico"><use href="#i-arm"/></svg><h3>{{ t('ao') }}</h3><p>{{ t('aop') }}</p><ul><li>{{ t('ao1') }}</li><li>{{ t('ao2') }}</li><li>{{ t('ao3') }}</li></ul><a class="link" href="#contact" (click)="go('contact',$event)">{{ t('demo') }} <svg><use href="#i-arrow"/></svg></a></article>
+        <article class="panel violet" id="cap-exception"><svg class="ico"><use href="#i-shield"/></svg><h3>{{ t('ei') }}</h3><p>{{ t('eip') }}</p><ul><li>{{ t('ei1') }}</li><li>{{ t('ei2') }}</li><li>{{ t('ei3') }}</li></ul><a class="link" href="#contact" (click)="go('contact',$event)">{{ t('demo') }} <svg><use href="#i-arrow"/></svg></a></article>
+        <article class="panel" id="cap-fleet"><svg class="ico"><use href="#i-fleet"/></svg><h3>{{ t('rf') }}</h3><p>{{ t('rfp') }}</p><ul><li>{{ t('rf1') }}</li><li>{{ t('rf2') }}</li><li>{{ t('rf3') }}</li></ul><a class="link" href="#contact" (click)="go('contact',$event)">{{ t('demo') }} <svg><use href="#i-arrow"/></svg></a></article>
+      </div>
+    </div></section>
+
+    <section class="sec" id="about"><div class="wrap about">
+      <div><p class="eyebrow"><span class="slashes">///</span>{{ t('ab_eb') }}</p>
+      <h2>{{ t('ab_h2') }}</h2></div>
+      <div><p class="sub">{{ t('ab_sub') }}</p>
+      <ul class="principles"><li><h3>{{ t('p1') }}</h3><p>{{ t('p1p') }}</p></li><li><h3>{{ t('p2') }}</h3><p>{{ t('p2p') }}</p></li><li><h3>{{ t('p3') }}</h3><p>{{ t('p3p') }}</p></li></ul></div>
+    </div></section>
+
+    <section class="sec contact" id="contact"><div class="wrap box">
+      <h2>{{ ctaTitle }}</h2>
+      <p class="sub">{{ t('ct_sub') }}</p>
+      <div class="form"><input #em type="email" placeholder="you@company.com" aria-label="Work email"><button type="button" class="btn primary" [disabled]="submitting" (click)="submit(em.value)">{{ t('demo') }}</button></div>
+      <p class="msg" [class.ok]="formOk" *ngIf="formMsg">{{ formMsg }}</p>
+    </div></section>
+
+    <footer class="foot"><span>ExceptionOps Robotics</span>
+      <nav><a href="#platform" (click)="go('platform',$event)">{{ t('nav_platform') }}</a><a href="#capabilities" (click)="go('capabilities',$event)">{{ t('nav_cap') }}</a><a href="#about" (click)="go('about',$event)">{{ t('nav_about') }}</a><a href="#contact" (click)="go('contact',$event)">{{ t('ft_contact') }}</a><a href="#home" (click)="go('home',$event)">{{ t('ft_top') }}</a></nav></footer>
+  <div class="fx" aria-hidden="true"></div>
+  </main>
+</div>
+

@@ -1,0 +1,9 @@
+1..8
+ok 1 - row-level security remains enabled on incident assignments
+ok 2 - scoped assignments read policy exists
+ok 3 - read policy applies to authenticated SELECT only
+ok 4 - admin and supervisor access is preserved
+ok 5 - only active technicians can read their own assignments
+ok 6 - existing manager write policy is preserved
+ok 7 - existing manager write check is preserved
+ok 8 - no additional permissive read policy widens assignment visibility

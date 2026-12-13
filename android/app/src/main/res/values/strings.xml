@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ExceptionOps Robotics</string>
+    <string name="title_activity_main">ExceptionOps Robotics</string>
+    <string name="package_name">com.exceptionops.robotics</string>
+    <string name="custom_url_scheme">com.exceptionops.robotics</string>
+</resources>

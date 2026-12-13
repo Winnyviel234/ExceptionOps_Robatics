@@ -1,0 +1,23 @@
+{
+  "run_date": "2026-12-09",
+  "result": "PASS",
+  "test_files": 12,
+  "assertions_planned": 101,
+  "assertions_passed": 101,
+  "assertions_failed": 0,
+  "psql_exit_errors": 0,
+  "docker_engine": "29.9.2",
+  "supabase_cli": "3.5.0",
+  "postgres_image": "17.12.0.006",
+  "project_id": "exceptionops-qa-ordered-20261209-hdea7j",
+  "database_host": "127.0.0.1",
+  "database_port": 55822,
+  "source_schema": "exceptionops-current-schema.sql",
+  "source_schema_sha256": "6F0C2C5CA46668C40C7134C6A6C0D814D7A3DD92B1FEFD065B647893EE35E383",
+  "included_snapshot_migrations": [
+    "202612010001_profile_admin_integrity.sql",
+    "202612030001_scanner_report_bundle.sql"
+  ],
+  "historical_replay_from_pre_202611230001": false,
+  "notes": "Current exported schema plus 12 ordered migrations; validates the resulting current state, not a complete historical replay from the unavailable pre-202611230001 baseline."
+}

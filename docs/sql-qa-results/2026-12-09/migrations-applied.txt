@@ -1,0 +1,12 @@
+202611230001|sensor_ingestion
+202611270001|demo_requests
+202611290001|user_registration_access
+202611290002|admin_user_actions
+202612020001|mobile_scanner_pairing
+202612020002|incident_evidence
+202612050001|scanner_detection_metadata
+202612050002|scanner_critical_review
+202612050003|supervisor_technician_directory
+202612050004|assignment_read_scope
+202612090001|scanner_insert_contract
+202612090002|revoke_anon_admin_rpcs

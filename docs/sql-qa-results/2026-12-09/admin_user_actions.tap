@@ -1,0 +1,9 @@
+1..8
+ok 1 - legacy access update RPC exists
+ok 2 - admin confirmation RPC exists
+ok 3 - admin edit RPC exists
+ok 4 - all administrative RPCs run as SECURITY DEFINER
+ok 5 - all administrative RPCs pin an empty search_path
+ok 6 - authenticated callers can reach the guarded admin RPCs
+ok 7 - anonymous callers cannot execute admin RPCs
+ok 8 - confirmation and edit RPCs prevent unsafe self-management

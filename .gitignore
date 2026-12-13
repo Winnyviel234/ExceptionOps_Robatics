@@ -1,0 +1,25 @@
+node_modules/
+dist/
+.angular/
+.env
+.env.*.local
+
+hardware/python-bridge/pending-measurements.jsonl
+hardware/python-bridge/pending-measurements.jsonl.tmp
+database/backups/
+
+# Environment variables
+.env*
+!.env.example
+
+# Database dumps and schema snapshots
+backups/
+exceptionops-current-schema.sql
+
+# Android local files
+android/.gradle/
+android/local.properties
+
+# IDE files
+.idea/
+.vscode/

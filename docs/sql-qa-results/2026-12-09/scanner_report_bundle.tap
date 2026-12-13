@@ -1,0 +1,11 @@
+1..10
+ok 1 - scanner report bundle RPC exists
+ok 2 - alert, event, and obstacle links to incidents are constrained
+ok 3 - linked incidents cannot be deleted while scanner records refer to them
+ok 4 - scanner event report identifier is uniquely indexed
+ok 5 - scanner obstacle policy requires a linked incident
+ok 6 - scanner event policy requires a linked incident and report id
+ok 7 - critical scanner alerts require a linked incident
+ok 8 - bundle RPC persists incident, obstacle, and event together
+ok 9 - only authenticated callers can execute the report RPC
+ok 10 - incident RLS remains enabled for linked writes

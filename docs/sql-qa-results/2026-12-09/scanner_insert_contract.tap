@@ -1,0 +1,5 @@
+1..4
+ok 1 - obstacles source check accepts scanner reports
+ok 2 - obstacles status check accepts scanner reports
+ok 3 - robot event IDs have a default
+ok 4 - robot event metadata has a default

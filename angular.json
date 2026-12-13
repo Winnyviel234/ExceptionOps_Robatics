@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "newProjectRoot": "projects",
+  "projects": {
+    "exceptionops-robotics": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "prefix": "eo",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/build-angular:application",
+          "options": {
+            "outputPath": "dist/exceptionops-robotics",
+            "index": "src/index.html",
+            "browser": "src/main.ts",
+            "polyfills": ["zone.js"],
+            "tsConfig": "tsconfig.app.json",
+            "inlineStyleLanguage": "css",
+            "assets": [{"glob":"**/*","input":"src/assets","output":"assets"}],
+            "styles": ["src/styles.css"],
+            "scripts": []
+          },
+          "configurations": {
+            "production": {"budgets":[{"type":"initial","maximumWarning":"1.5mb","maximumError":"3mb"}],"outputHashing":"all","optimization":{"scripts":true,"styles":{"minify":true,"inlineCritical":true},"fonts":{"inline":false}}},
+            "development": {"optimization":false,"extractLicenses":false,"sourceMap":true}
+          },
+          "defaultConfiguration":"production"
+        },
+        "serve": {"builder":"@angular-devkit/build-angular:dev-server","configurations":{"production":{"buildTarget":"exceptionops-robotics:build:production"},"development":{"buildTarget":"exceptionops-robotics:build:development"}},"defaultConfiguration":"development"}
+      }
+    }
+  },
+  "cli": {
+    "analytics": false
+  }
+}
